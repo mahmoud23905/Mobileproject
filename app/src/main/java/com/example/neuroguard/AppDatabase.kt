@@ -10,7 +10,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun readingDao(): ReadingDao
 
     companion object {
-        @Volatile
+        @Volatile //retrieve latest value
         private var INSTANCE: AppDatabase? = null
 
         fun getInstance(context: Context): AppDatabase =

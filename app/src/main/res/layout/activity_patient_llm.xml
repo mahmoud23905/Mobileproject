@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:background="#F5F7FA">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Patient AI Health Assistant"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:textColor="#2E7D32"
+            android:layout_marginBottom="16dp" />
+
+        <!-- Top Input & Button Area -->
+        <EditText
+            android:id="@+id/etPatientPrompt"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="54dp"
+            android:hint="Type your message (e.g., 'I am stressed', 'I have cravings')..."
+            android:background="@drawable/bg_card_rounded"
+            android:backgroundTint="#FFFFFF"
+            android:padding="14dp"
+            android:textSize="15sp"
+            android:inputType="textMultiLine"
+            android:elevation="1dp"
+            android:layout_marginBottom="12dp" />
+
+        <Button
+            android:id="@+id/btnSendPatientPrompt"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:text="Send to AI Assistant"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:backgroundTint="#2E7D32"
+            android:layout_marginBottom="24dp" />
+
+        <!-- Bottom Displays Section -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="AI Assistant Response"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:textColor="#37474F"
+            android:layout_marginBottom="6dp" />
+
+        <TextView
+            android:id="@+id/tvPatientLlmResponse"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="100dp"
+            android:background="@drawable/bg_card_rounded"
+            android:backgroundTint="#FFFFFF"
+            android:padding="16dp"
+            android:text="Your conversation response will appear here."
+            android:textSize="15sp"
+            android:textColor="#212121"
+            android:elevation="2dp"
+            android:layout_marginBottom="20dp" />
+
+        <!-- Dedicated Tips TextView Section (Triggers on stress/cravings) -->
+        <TextView
+            android:id="@+id/tvPatientTipsHeader"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Patient Wellness &amp; Stress Tips"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:textColor="#1B5E20"
+            android:visibility="gone"
+            android:layout_marginBottom="6dp" />
+
+        <TextView
+            android:id="@+id/tvPatientTips"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_card_rounded"
+            android:backgroundTint="#E8F5E9"
+            android:padding="16dp"
+            android:textSize="14sp"
+            android:textColor="#2E7D32"
+            android:lineSpacingExtra="3dp"
+            android:visibility="gone"
+            android:layout_marginBottom="20dp" />
+
+    </LinearLayout>
+</ScrollView>

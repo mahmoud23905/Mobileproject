@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="24dp"
+    android:background="#F5F7FA">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="NeuroGuard LLM Assistant"
+        android:textSize="26sp"
+        android:textStyle="bold"
+        android:textColor="#1E88E5"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="32dp"
+        android:layout_marginBottom="8dp" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Select an AI mode to continue"
+        android:textSize="14sp"
+        android:textColor="#616161"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="48dp" />
+
+    <Button
+        android:id="@+id/btnPatientMode"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:text="Patient Assistant Mode"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:backgroundTint="#2E7D32"
+        android:layout_marginBottom="20dp" />
+
+    <Button
+        android:id="@+id/btnClinicMode"
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:text="Clinic Assistant Mode"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:backgroundTint="#0288D1"
+        android:layout_marginBottom="20dp" />
+
+</LinearLayout>

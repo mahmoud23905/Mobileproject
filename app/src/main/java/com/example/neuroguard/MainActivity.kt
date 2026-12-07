@@ -17,6 +17,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var btnPatientPortal: Button
     private lateinit var btnCaregiverPortal: Button
+    private lateinit var btnLlmAgent: Button
     private lateinit var btnBreathingExercise: Button
     private lateinit var btnHistoryDetails: Button
     private lateinit var btnMainHospital: Button
@@ -49,6 +50,7 @@ class MainActivity : AppCompatActivity() {
     private fun initViews() {
         btnPatientPortal = findViewById(R.id.btnPatientPortal)
         btnCaregiverPortal = findViewById(R.id.btnCaregiverPortal)
+        btnLlmAgent = findViewById(R.id.btnLlmAgent)
         btnBreathingExercise = findViewById(R.id.btnBreathingExercise)
         btnHistoryDetails = findViewById(R.id.btnHistoryDetails)
         btnMainHospital = findViewById(R.id.btnMainHospital)
@@ -65,6 +67,12 @@ class MainActivity : AppCompatActivity() {
         // Explicit Intent 2: Caregiver Interface & History Portal
         btnCaregiverPortal.setOnClickListener {
             val intent = Intent(this, CaregiverActivity::class.java)
+            startActivity(intent)
+        }
+
+        // Explicit Intent: LLM Assistant Agent Portal
+        btnLlmAgent.setOnClickListener {
+            val intent = Intent(this, LlmAgentActivity::class.java)
             startActivity(intent)
         }
 

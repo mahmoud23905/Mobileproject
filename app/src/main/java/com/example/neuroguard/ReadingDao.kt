@@ -12,7 +12,7 @@ interface ReadingDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(reading: Reading): Long
     @Query("SELECT * FROM readings ORDER BY timestamp DESC")
-    fun getallreadings(): Flow<List<Reading>>
+    fun getallreadings(): Flow<List<Reading>>//timestamp---> time of latest reading by sensor
     @Query("SELECT * FROM readings ORDER BY timestamp DESC LIMIT 1")
     fun getLatestReading(): Flow<Reading?>
     @Query("UPDATE readings SET note = :note WHERE id = :id")
