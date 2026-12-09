@@ -1,0 +1,511 @@
+﻿import 'dart:async';
+import 'dart:math';
+
+import 'package:firebase_database/firebase_database.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:fluttertoast/fluttertoast.dart';
+
+import 'breathing_screen.dart';
+import 'history_screen.dart';
+
+class PatientHomeScreen extends StatefulWidget {
+  final bool enableFirebase;
+
+  const PatientHomeScreen({super.key, this.enableFirebase = true});
+
+  @override
+  State<PatientHomeScreen> createState() => _PatientHomeScreenState();
+}
+
+class _PatientHomeScreenState extends State<PatientHomeScreen> {
+  DatabaseReference? _readingsRef;
+  StreamSubscription<DatabaseEvent>? _readingsSub;
+
+  final TextEditingController _bpmController = TextEditingController();
+
+  int _bpm = 74;
+  double _gsr = 310;
+  bool _isStressed = false;
+  String _statusLabel = 'Normal';
+  String _lastUpdated = 'Baseline';
+  late bool _liveCloudEnabled;
+
+  @override
+  void initState() {
+    super.initState();
+    _liveCloudEnabled = widget.enableFirebase;
+    if (widget.enableFirebase) {
+      _readingsRef = FirebaseDatabase.instance.ref('readings');
+      _subscribeToLatestReading();
+    } else {
+      _lastUpdated = 'Local / Test Mode';
+    }
+  }
+
+  void _subscribeToLatestReading() {
+    _readingsSub?.cancel();
+    if (!widget.enableFirebase || !_liveCloudEnabled) return;
+
+    _readingsRef ??= FirebaseDatabase.instance.ref('readings');
+    _readingsSub = _readingsRef!.limitToLast(1).onValue.listen((event) {
+      if (!mounted || !_liveCloudEnabled) return;
+      final raw = event.snapshot.value;
+      if (raw is Map) {
+        final latestEntry = raw.values.last;
+        if (latestEntry is Map) {
+          final reading = VitalReading.fromMap(latestEntry);
+          _applyReading(reading);
+        }
+      }
+    }, onError: (_) {});
+  }
+
+  void _applyReading(VitalReading reading) {
+    final stressed =
+        reading.isStressed ||
+        reading.status.toLowerCase().contains('stress') ||
+        reading.status.toLowerCase().contains('high') ||
+        reading.heartRate >= 105 ||
+        reading.gsr >= 650;
+
+    setState(() {
+      _bpm = reading.heartRate;
+      _gsr = reading.gsr;
+      _isStressed = stressed;
+      _statusLabel = stressed ? 'High Stress' : 'Normal';
+      _lastUpdated = reading.timestamp;
+    });
+  }
+
+  void _applyManualBpm() {
+    final int? enteredBpm = int.tryParse(_bpmController.text.trim());
+    if (enteredBpm == null || enteredBpm < 30 || enteredBpm > 240) {
+      Fluttertoast.showToast(
+        msg: 'Please enter a valid BPM (30 - 240)',
+        toastLength: Toast.LENGTH_SHORT,
+        gravity: ToastGravity.BOTTOM,
+      );
+      return;
+    }
+
+    final bool stressed = enteredBpm >= 105;
+    final now = TimeOfDay.now();
+    final timeStr =
+        '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
+
+    setState(() {
+      _liveCloudEnabled = false;
+      _bpm = enteredBpm;
+      _gsr = stressed ? 795.0 : 295.0;
+      _isStressed = stressed;
+      _statusLabel = stressed ? 'High Stress' : 'Normal';
+      _lastUpdated = '$timeStr (Manual)';
+    });
+    _readingsSub?.cancel();
+    if (widget.enableFirebase) {
+      FirebaseDatabase.instance.ref('readings').push().set({
+        'bpm': enteredBpm,
+        'gsr': stressed ? 795 : 295,
+        'status': stressed ? 'High Stress' : 'Normal',
+        'timestamp': '$timeStr (Manual)',
+      });
+    }
+    _bpmController.clear();
+    FocusScope.of(context).unfocus();
+
+    Fluttertoast.showToast(
+      msg: 'Updated BPM to $enteredBpm ($_statusLabel)',
+      toastLength: Toast.LENGTH_SHORT,
+      gravity: ToastGravity.BOTTOM,
+    );
+  }
+
+  void _setSimulatedState({required bool stressed}) {
+    final random = Random();
+    final bpm = stressed ? 118 + random.nextInt(18) : 68 + random.nextInt(16);
+    final gsr = stressed
+        ? (760 + random.nextInt(180)).toDouble()
+        : (240 + random.nextInt(140)).toDouble();
+    final now = TimeOfDay.now();
+    final timeStr =
+        '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
+
+    setState(() {
+      _liveCloudEnabled = false;
+      _bpm = bpm;
+      _gsr = gsr;
+      _isStressed = stressed;
+      _statusLabel = stressed ? 'High Stress' : 'Normal';
+      _lastUpdated = '$timeStr (Simulated)';
+    });
+    _readingsSub?.cancel();
+    if (widget.enableFirebase) {
+      FirebaseDatabase.instance.ref('readings').push().set({
+        'bpm': bpm,
+        'gsr': gsr.toInt(),
+        'status': stressed ? 'High Stress' : 'Normal',
+        'timestamp': '$timeStr (Simulated)',
+      });
+    }
+  }
+
+  void _enableLiveSync() {
+    if (!widget.enableFirebase) {
+      setState(() {
+        _lastUpdated = 'Firebase disabled in this mode';
+      });
+      return;
+    }
+
+    setState(() {
+      _liveCloudEnabled = true;
+      _lastUpdated = 'Syncing...';
+    });
+    _subscribeToLatestReading();
+  }
+
+  @override
+  void dispose() {
+    _readingsSub?.cancel();
+    _bpmController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Color cardColor = _isStressed
+        ? const Color(0xFFD32F2F)
+        : const Color(0xFF2E7D32);
+    final Color softBadgeColor = Colors.white.withValues(alpha: 0.2);
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F7FA),
+      appBar: AppBar(
+        title: const Text('NeuroGuard - Patient Home'),
+        backgroundColor: cardColor,
+        foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            tooltip: _liveCloudEnabled
+                ? 'Live Cloud Active'
+                : 'Enable Live Cloud',
+            icon: Icon(_liveCloudEnabled ? Icons.cloud_done : Icons.cloud_off),
+            onPressed: _enableLiveSync,
+          ),
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeInOut,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: cardColor,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: cardColor.withValues(alpha: 0.35),
+                    blurRadius: 14,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Patient Live Vitals',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: softBadgeColor,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _isStressed
+                                  ? Icons.warning_amber_rounded
+                                  : Icons.check_circle_outline,
+                              color: Colors.white,
+                              size: 16,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              _statusLabel,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _VitalMetricTile(
+                          icon: Icons.favorite,
+                          label: 'Heart Rate',
+                          value: '$_bpm',
+                          unit: 'BPM',
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _VitalMetricTile(
+                          icon: Icons.sensors,
+                          label: 'GSR Level',
+                          value: _gsr.toStringAsFixed(0),
+                          unit: 'uS',
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    _isStressed
+                        ? 'Elevated stress indicators detected. Consider a guided breathing session.'
+                        : 'Vitals are within a calm baseline range.',
+                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Updated: $_lastUpdated',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+
+            const Text(
+              'Manual BPM Test (Lab 08)',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF1E293B),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _bpmController,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: 'Enter Heart Rate (BPM)',
+                      prefixIcon: const Icon(Icons.monitor_heart_outlined),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 14,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                ElevatedButton(
+                  onPressed: _applyManualBpm,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF1976D2),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 16,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: const Text('Apply'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+
+            const Text(
+              'Stress State Controls',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF1E293B),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () => _setSimulatedState(stressed: false),
+                    icon: const Icon(Icons.spa),
+                    label: const Text('Calm (Green)'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF2E7D32),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () => _setSimulatedState(stressed: true),
+                    icon: const Icon(Icons.bolt),
+                    label: const Text('Stress (Red)'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFD32F2F),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+
+            const Text(
+              'Patient Tools',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF1E293B),
+              ),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const BreathingScreen()),
+              ),
+              icon: const Icon(Icons.air),
+              label: const Text('Guided Breathing Exercise'),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const HistoryScreen()),
+              ),
+              icon: const Icon(Icons.history),
+              label: const Text('Cloud Vital Signs History'),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _VitalMetricTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final String unit;
+
+  const _VitalMetricTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.unit,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: Colors.white, size: 18),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                value,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Text(
+                unit,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.9),
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
