@@ -516,12 +516,3 @@ class _VitalMetricTile extends StatelessWidget {
     );
   }
 }
-
-
-
-
-
-
-
-
-

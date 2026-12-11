@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -22,7 +22,6 @@
         android:textColor="#64748B"
         android:layout_marginBottom="16dp" />
 
-    <!-- أزرار تجارب سريعة للمناقشة -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -34,7 +33,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="أنا متوتر ومخنوق"
+            android:text="Ø£Ù†Ø§ Ù…ØªÙˆØªØ± ÙˆÙ…Ø®Ù†ÙˆÙ‚"
             android:textSize="12sp"
             android:layout_marginEnd="6dp" />
 
@@ -43,7 +42,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="طوارئ! النبض 135"
+            android:text="Ø·ÙˆØ§Ø±Ø¦! Ø§Ù„Ù†Ø¨Ø¶ 135"
             android:textSize="12sp"
             android:backgroundTint="#DC2626" />
     </LinearLayout>
@@ -52,7 +51,7 @@
         android:id="@+id/etUserPrompt"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="اكتب حالتك هنا (مثلاً: حاسس بضيق تنفس وتوتر)..."
+        android:hint="Ø§ÙƒØªØ¨ Ø­Ø§Ù„ØªÙƒ Ù‡Ù†Ø§ (Ù…Ø«Ù„Ø§Ù‹: Ø­Ø§Ø³Ø³ Ø¨Ø¶ÙŠÙ‚ ØªÙ†ÙØ³ ÙˆØªÙˆØªØ±)..."
         android:minHeight="52dp"
         android:padding="12dp"
         android:background="@android:drawable/edit_text"
@@ -62,7 +61,7 @@
         android:id="@+id/btnSendToAgent"
         android:layout_width="match_parent"
         android:layout_height="50dp"
-        android:text="إرسال للـ AI Agent"
+        android:text="Ø¥Ø±Ø³Ø§Ù„ Ù„Ù„Ù€ AI Agent"
         android:textStyle="bold" />
 
     <TextView
@@ -75,6 +74,6 @@
         android:background="#E2E8F0"
         android:textColor="#0F172A"
         android:textSize="14sp"
-        android:text="جاهز لاستقبال الأوامر وتنفيذ الدوال تلقائياً..." />
+        android:text="Ø¬Ø§Ù‡Ø² Ù„Ø§Ø³ØªÙ‚Ø¨Ø§Ù„ Ø§Ù„Ø£ÙˆØ§Ù…Ø± ÙˆØªÙ†ÙÙŠØ° Ø§Ù„Ø¯ÙˆØ§Ù„ ØªÙ„Ù‚Ø§Ø¦ÙŠØ§Ù‹..." />
 
 </LinearLayout>

@@ -25,5 +25,3 @@ const MaterialApp(
 ),
 );
 }
-
-

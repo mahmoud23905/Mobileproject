@@ -21,7 +21,6 @@
             android:orientation="vertical"
             android:padding="20dp">
 
-            <!-- Header Card -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -48,7 +47,6 @@
                     android:textSize="14sp" />
             </LinearLayout>
 
-            <!-- Portals & Features Section -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -97,7 +95,6 @@
                 android:backgroundTint="#455A64"
                 android:layout_marginBottom="24dp" />
 
-            <!-- Emergency & System Actions Section -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -129,7 +126,6 @@
         </LinearLayout>
     </ScrollView>
 
-    <!-- Floating AI Box -->
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnOpenAiAgent"
         android:layout_width="wrap_content"
