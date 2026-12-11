@@ -1,134 +1,148 @@
-<?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+﻿<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true"
     android:background="#F5F7FA"
     tools:context=".MainActivity">
 
-    <LinearLayout
+    <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="20dp">
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:clipToPadding="false"
+        android:paddingBottom="84dp">
 
-        <!-- Header Card -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_card_rounded"
-            android:backgroundTint="#1E88E5"
             android:orientation="vertical"
-            android:padding="24dp"
-            android:layout_marginBottom="24dp">
+            android:padding="20dp">
 
+            <!-- Header Card -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_card_rounded"
+                android:backgroundTint="#1E88E5"
+                android:orientation="vertical"
+                android:padding="24dp"
+                android:layout_marginBottom="24dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="NeuroGuard"
+                    android:textColor="@color/white"
+                    android:textSize="28sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Smart Vital Signs &amp; Stress Monitoring System"
+                    android:textColor="#E3F2FD"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <!-- Portals & Features Section -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="NeuroGuard"
-                android:textColor="@color/white"
-                android:textSize="28sp"
-                android:textStyle="bold" />
+                android:text="System Navigation &amp; Portals"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:textColor="#37474F"
+                android:layout_marginBottom="12dp" />
 
+            <Button
+                android:id="@+id/btnPatientPortal"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:text="Patient Interface Portal"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:backgroundTint="#2E7D32"
+                android:layout_marginBottom="12dp" />
+
+            <Button
+                android:id="@+id/btnCaregiverPortal"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:text="Caregiver &amp; Room DB History"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:backgroundTint="#0288D1"
+                android:layout_marginBottom="12dp" />
+
+            <Button
+                android:id="@+id/btnBreathingExercise"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:text="Guided Breathing Exercise"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:backgroundTint="#7B1FA2"
+                android:layout_marginBottom="12dp" />
+
+            <Button
+                android:id="@+id/btnHistoryDetails"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:text="Latest Transferred Reading (Explicit Intent)"
+                android:textSize="14sp"
+                android:backgroundTint="#455A64"
+                android:layout_marginBottom="24dp" />
+
+            <!-- Emergency & System Actions Section -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="Smart Vital Signs &amp; Stress Monitoring System"
-                android:textColor="#E3F2FD"
-                android:textSize="14sp" />
+                android:text="Emergency &amp; Implicit System Actions"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:textColor="#37474F"
+                android:layout_marginBottom="12dp" />
+
+            <Button
+                android:id="@+id/btnMainHospital"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:text="Find Nearby Hospital (Map Action)"
+                android:textSize="14sp"
+                android:backgroundTint="#F57C00"
+                android:layout_marginBottom="12dp" />
+
+            <Button
+                android:id="@+id/btnMainSos"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:text="SOS Emergency Call (Dial Action)"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:backgroundTint="#D32F2F"
+                android:textColor="@color/white" />
+
         </LinearLayout>
+    </ScrollView>
 
-        <!-- Portals & Features Section -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="System Navigation &amp; Portals"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:textColor="#37474F"
-            android:layout_marginBottom="12dp" />
+    <!-- Floating AI Box -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnOpenAiAgent"
+        android:layout_width="wrap_content"
+        android:layout_height="52dp"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="20dp"
+        android:text="AI ✨"
+        android:textColor="@color/white"
+        android:textSize="15sp"
+        android:textStyle="bold"
+        android:paddingHorizontal="20dp"
+        app:backgroundTint="#5E35B1"
+        app:cornerRadius="16dp"
+        app:elevation="8dp" />
 
-        <Button
-            android:id="@+id/btnPatientPortal"
-            android:layout_width="match_parent"
-            android:layout_height="60dp"
-            android:text="Patient Interface Portal"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:backgroundTint="#2E7D32"
-            android:layout_marginBottom="12dp" />
-
-        <Button
-            android:id="@+id/btnCaregiverPortal"
-            android:layout_width="match_parent"
-            android:layout_height="60dp"
-            android:text="Caregiver &amp; Room DB History"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:backgroundTint="#0288D1"
-            android:layout_marginBottom="12dp" />
-
-        <Button
-            android:id="@+id/btnLlmAgent"
-            android:layout_width="match_parent"
-            android:layout_height="60dp"
-            android:text="AI LLM Assistant Portal"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:backgroundTint="#E65100"
-            android:layout_marginBottom="12dp" />
-
-        <Button
-            android:id="@+id/btnBreathingExercise"
-            android:layout_width="match_parent"
-            android:layout_height="60dp"
-            android:text="Guided Breathing Exercise"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:backgroundTint="#7B1FA2"
-            android:layout_marginBottom="12dp" />
-
-        <Button
-            android:id="@+id/btnHistoryDetails"
-            android:layout_width="match_parent"
-            android:layout_height="60dp"
-            android:text="Latest Transferred Reading (Explicit Intent)"
-            android:textSize="14sp"
-            android:backgroundTint="#455A64"
-            android:layout_marginBottom="24dp" />
-
-        <!-- Emergency & System Actions Section -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Emergency &amp; Implicit System Actions"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:textColor="#37474F"
-            android:layout_marginBottom="12dp" />
-
-        <Button
-            android:id="@+id/btnMainHospital"
-            android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:text="Find Nearby Hospital (Map Action)"
-            android:textSize="14sp"
-            android:backgroundTint="#F57C00"
-            android:layout_marginBottom="12dp" />
-
-        <Button
-            android:id="@+id/btnMainSos"
-            android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:text="SOS Emergency Call (Dial Action)"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            android:backgroundTint="#D32F2F"
-            android:textColor="@color/white" />
-
-    </LinearLayout>
-</ScrollView>
+</FrameLayout>

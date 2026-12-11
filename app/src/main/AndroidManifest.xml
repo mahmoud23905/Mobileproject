@@ -35,15 +35,8 @@
         <activity
             android:name=".CaregiverActivity"
             android:exported="false" />
-        <activity
-            android:name=".LlmAgentActivity"
-            android:exported="false" />
-        <activity
-            android:name=".PatientLlmActivity"
-            android:exported="false" />
-        <activity
-            android:name=".ClinicLlmActivity"
-            android:exported="false" />
+        <activity android:name=".AgentActivity" android:exported="true" />
     </application>
 
 </manifest>
+
