@@ -1,4 +1,4 @@
-﻿package com.example.neuroguard
+package com.example.neuroguard
 
 import kotlin.random.Random
 
