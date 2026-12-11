@@ -2,8 +2,6 @@
 import 'package:firebase_core/firebase_core.dart';
 
 import 'screens/patient_home_screen.dart';
-import 'screens/breathing_screen.dart';
-import 'screens/history_screen.dart';
 
 void main() async {
 WidgetsFlutterBinding.ensureInitialized();
@@ -27,4 +25,5 @@ const MaterialApp(
 ),
 );
 }
+
 

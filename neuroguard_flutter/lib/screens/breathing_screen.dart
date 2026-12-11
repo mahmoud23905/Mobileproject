@@ -69,7 +69,7 @@ class _BreathingScreenState extends State<BreathingScreen>
                 height: 170,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0xFF008080).withOpacity(0.2),
+                  color: const Color(0xFF008080).withValues(alpha: 0.2),
                   border: Border.all(color: const Color(0xFF008080), width: 4),
                 ),
                 alignment: Alignment.center,
@@ -108,4 +108,5 @@ class _BreathingScreenState extends State<BreathingScreen>
     );
   }
 }
+
 
