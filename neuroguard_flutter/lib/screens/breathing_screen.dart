@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 class BreathingScreen extends StatefulWidget {
   const BreathingScreen({super.key});
@@ -108,3 +108,4 @@ class _BreathingScreenState extends State<BreathingScreen>
     );
   }
 }
+

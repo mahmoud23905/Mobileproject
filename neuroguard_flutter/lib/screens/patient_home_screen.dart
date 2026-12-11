@@ -2,7 +2,7 @@
 import 'dart:math';
 
 import 'package:firebase_database/firebase_database.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 
 import 'breathing_screen.dart';
@@ -20,7 +20,7 @@ class PatientHomeScreen extends StatefulWidget {
 class _PatientHomeScreenState extends State<PatientHomeScreen> {
   DatabaseReference? _readingsRef;
   StreamSubscription<DatabaseEvent>? _readingsSub;
-
+  final GlobalKey<FormState> _bpmFormKey = GlobalKey<FormState>();
   final TextEditingController _bpmController = TextEditingController();
 
   int _bpm = 74;
@@ -108,6 +108,8 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
         'gsr': stressed ? 795 : 295,
         'status': stressed ? 'High Stress' : 'Normal',
         'timestamp': '$timeStr (Manual)',
+      }).catchError((e) {
+        Fluttertoast.showToast(msg: 'Firebase Save Failed: $e');
       });
     }
     _bpmController.clear();
@@ -145,6 +147,10 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
         'gsr': gsr.toInt(),
         'status': stressed ? 'High Stress' : 'Normal',
         'timestamp': '$timeStr (Simulated)',
+      }).then((_) {
+        Fluttertoast.showToast(msg: 'Saved to Cloud: $bpm BPM (${stressed ? 'High Stress' : 'Normal'})');
+      }).catchError((e) {
+        Fluttertoast.showToast(msg: 'Firebase Save Failed: $e');
       });
     }
   }
@@ -508,4 +514,11 @@ class _VitalMetricTile extends StatelessWidget {
     );
   }
 }
+
+
+
+
+
+
+
 
