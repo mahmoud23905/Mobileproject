@@ -1,4 +1,4 @@
-﻿package com.example.neuroguard
+package com.example.neuroguard
 
 import android.os.Bundle
 import android.widget.Button
