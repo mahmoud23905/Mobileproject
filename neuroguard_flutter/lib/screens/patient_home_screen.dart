@@ -78,15 +78,8 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
   }
 
   void _applyManualBpm() {
-    final int? enteredBpm = int.tryParse(_bpmController.text.trim());
-    if (enteredBpm == null || enteredBpm < 30 || enteredBpm > 240) {
-      Fluttertoast.showToast(
-        msg: 'Please enter a valid BPM (30 - 240)',
-        toastLength: Toast.LENGTH_SHORT,
-        gravity: ToastGravity.BOTTOM,
-      );
-      return;
-    }
+    if (!(_bpmFormKey.currentState?.validate() ?? false)) return;
+    final int enteredBpm = int.parse(_bpmController.text.trim());
 
     final bool stressed = enteredBpm >= 105;
     final now = TimeOfDay.now();
@@ -318,11 +311,19 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
               ),
             ),
             const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _bpmController,
+            Form(
+              key: _bpmFormKey,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _bpmController,
+                      validator: (v) {
+                        final n = int.tryParse((v ?? '').trim());
+                        if (n == null || n < 30 || n > 240) return 'Enter valid BPM (30 - 240)';
+                        return null;
+                      },
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
                       labelText: 'Enter Heart Rate (BPM)',
@@ -352,8 +353,9 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                     ),
                   ),
                   child: const Text('Apply'),
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 20),
 
@@ -514,11 +516,3 @@ class _VitalMetricTile extends StatelessWidget {
     );
   }
 }
-
-
-
-
-
-
-
-

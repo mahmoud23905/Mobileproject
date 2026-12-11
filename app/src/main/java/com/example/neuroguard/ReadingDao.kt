@@ -1,4 +1,4 @@
-package com.example.neuroguard
+﻿package com.example.neuroguard
 
 import androidx.room3.Dao
 import androidx.room3.Delete
@@ -21,6 +21,5 @@ interface ReadingDao {
     suspend fun delete(reading: Reading)
     @Query("DELETE FROM readings")
     suspend fun deleteAll()
-
 
 }

@@ -1,4 +1,4 @@
-package com.example.neuroguard
+﻿package com.example.neuroguard
 
 import android.os.Bundle
 import android.widget.TextView
@@ -40,9 +40,9 @@ class HistoryActivity : AppCompatActivity() {
 
             withContext(Dispatchers.Main) {
                 tvPassedData.text = "Latest Transferred Reading Details:\n\n" +
-                        "• Heart Rate: $heartRate BPM\n" +
-                        "• GSR Value: ${gsr.toInt()}\n" +
-                        "• Stress Level: $status\n\n" +
+                        "â€¢ Heart Rate: $heartRate BPM\n" +
+                        "â€¢ GSR Value: ${gsr.toInt()}\n" +
+                        "â€¢ Stress Level: $status\n\n" +
                         "Total Room Database Records: $totalCount"
             }
         }

@@ -1,11 +1,10 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:padding="16dp">
 
-    <!-- Caregiver Status Alert Banner -->
     <TextView
         android:id="@+id/tvAlertStatus"
         android:layout_width="match_parent"
@@ -17,7 +16,6 @@
         android:gravity="center"
         android:layout_marginBottom="16dp"/>
 
-    <!-- ListView for History Records -->
     <ListView
         android:id="@+id/listViewHistory"
         android:layout_width="match_parent"
@@ -25,7 +23,6 @@
         android:layout_weight="1"
         android:layout_marginBottom="16dp"/>
 
-    <!-- Back Button -->
     <Button
         android:id="@+id/btnBack"
         android:layout_width="wrap_content"

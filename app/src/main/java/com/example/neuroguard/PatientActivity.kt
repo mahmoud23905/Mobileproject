@@ -1,4 +1,4 @@
-package com.example.neuroguard
+﻿package com.example.neuroguard
 
 import android.content.Intent
 import android.graphics.Color
@@ -65,13 +65,12 @@ class PatientActivity : AppCompatActivity() {
     }
 
     private fun setupClickListeners() {
-        // Explicit Intent: Guided Breathing Activity
+
         btnStartBreathing.setOnClickListener {
             val intent = Intent(this, BreathingActivity::class.java)
             startActivity(intent)
         }
 
-        // Mock Sensor Data Generation & Persistence
         btnSimulateReading.setOnClickListener {
             val result = sensorEngine.generateSimulatedReading()
             currentHeartRate = result.heartRate
@@ -81,7 +80,6 @@ class PatientActivity : AppCompatActivity() {
 
             updatePatientUI(currentHeartRate, currentGsr, currentStatus, isStressed)
 
-            // Save to SQLite and Room Database asynchronously
             lifecycleScope.launch(Dispatchers.IO) {
                 try {
                     sqliteHelper.insertReading(currentHeartRate, currentGsr, currentStatus)
@@ -103,7 +101,6 @@ class PatientActivity : AppCompatActivity() {
             }
         }
 
-        // Explicit Intent with Extras: History Activity
         btnOpenHistory.setOnClickListener {
             val intent = Intent(this, HistoryActivity::class.java).apply {
                 putExtra("EXTRA_HEART_RATE", currentHeartRate)
@@ -113,7 +110,6 @@ class PatientActivity : AppCompatActivity() {
             startActivity(intent)
         }
 
-        // Implicit Intent: Open Maps for Nearby Hospitals
         btnNearbyHospital.setOnClickListener {
             try {
                 val mapIntent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=hospital"))
@@ -123,7 +119,6 @@ class PatientActivity : AppCompatActivity() {
             }
         }
 
-        // Implicit Intent: Emergency SOS Dial
         btnSos.setOnClickListener {
             try {
                 val callIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:01000000000"))
