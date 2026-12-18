@@ -20,7 +20,13 @@ object CloudSyncService {
         val batteryPercent: Int,
         val lockStatus: String,
         val source: String,
-        val timestamp: String
+        val timestamp: String,
+        val riskScore: Int = 18,
+        val riskLevel: String = "LOW",
+        val riskTrend: String = "Stable",
+        val lat: Double = 30.0444,
+        val lng: Double = 31.2357,
+        val safeZone: String = "INSIDE SAFE ZONE"
     )
 
     data class RemoteCommand(
@@ -37,7 +43,13 @@ object CloudSyncService {
         deviceId: String = "ESP32-SISR-01",
         batteryPercent: Int = 95,
         lockStatus: String = "SECURED",
-        source: String = "Android ESP32 Sim"
+        source: String = "Android ESP32 Sim",
+        riskScore: Int = 20,
+        riskLevel: String = "LOW",
+        riskTrend: String = "Stable",
+        lat: Double = 30.0444,
+        lng: Double = 31.2357,
+        safeZone: String = "INSIDE SAFE ZONE"
     ): Boolean {
         val timeStr = SimpleDateFormat("h:mm a", Locale.US).format(Date())
         val readingPayload = JSONObject().apply {
@@ -50,6 +62,12 @@ object CloudSyncService {
             put("battery", batteryPercent)
             put("lockStatus", lockStatus)
             put("source", source)
+            put("riskScore", riskScore)
+            put("riskLevel", riskLevel)
+            put("riskTrend", riskTrend)
+            put("lat", lat)
+            put("lng", lng)
+            put("safeZone", safeZone)
         }
         val statusPayload = JSONObject().apply {
             put("deviceId", deviceId)
@@ -60,6 +78,12 @@ object CloudSyncService {
             put("lockStatus", lockStatus)
             put("source", source)
             put("timestamp", timeStr)
+            put("riskScore", riskScore)
+            put("riskLevel", riskLevel)
+            put("riskTrend", riskTrend)
+            put("lat", lat)
+            put("lng", lng)
+            put("safeZone", safeZone)
         }
         val pushed = sendJson(BASE_URL + "/readings.json", "POST", readingPayload.toString())
         val updated = sendJson(BASE_URL + "/device_status.json", "PUT", statusPayload.toString())
@@ -79,7 +103,13 @@ object CloudSyncService {
                     batteryPercent = obj.optInt("battery", 95),
                     lockStatus = obj.optString("lockStatus", "SECURED"),
                     source = obj.optString("source", "Cloud"),
-                    timestamp = obj.optString("timestamp", "Just now")
+                    timestamp = obj.optString("timestamp", "Just now"),
+                    riskScore = obj.optInt("riskScore", 18),
+                    riskLevel = obj.optString("riskLevel", "LOW"),
+                    riskTrend = obj.optString("riskTrend", "Stable"),
+                    lat = obj.optDouble("lat", 30.0444),
+                    lng = obj.optDouble("lng", 31.2357),
+                    safeZone = obj.optString("safeZone", "INSIDE SAFE ZONE")
                 )
             } catch (_: Exception) {
                 null

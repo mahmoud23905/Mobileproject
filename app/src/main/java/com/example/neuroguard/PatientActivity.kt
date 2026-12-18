@@ -1,7 +1,10 @@
 package com.example.neuroguard
 
+import android.Manifest
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.hardware.Sensor
@@ -9,13 +12,16 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -31,15 +37,19 @@ class PatientActivity : AppCompatActivity(), SensorEventListener {
     private lateinit var layoutStressStatus: LinearLayout
     private lateinit var tvStressState: TextView
     private lateinit var tvHardwareMeta: TextView
+    private lateinit var tvRiskBadge: TextView
     private lateinit var tvHeartRate: TextView
     private lateinit var tvGsrValue: TextView
     private lateinit var tvCloudStatus: TextView
     private lateinit var tvMotionLevel: TextView
     private lateinit var livePulseView: LivePulseView
+    private lateinit var btnUnlockTamper: Button
     private lateinit var btnStartBreathing: Button
     private lateinit var btnSimulateReading: Button
     private lateinit var btnToggleStream: Button
     private lateinit var btnToggleMotion: Button
+    private lateinit var btnCameraPpg: Button
+    private lateinit var btnToggleBgMonitor: Button
     private lateinit var btnScenarioCalm: Button
     private lateinit var btnScenarioStress: Button
     private lateinit var btnScenarioTamper: Button
@@ -58,6 +68,7 @@ class PatientActivity : AppCompatActivity(), SensorEventListener {
     private lateinit var sqliteHelper: VitalDatabaseHelper
     private val sensorEngine = MockSensorEngine()
     private val braceletSimulator = HardwareBraceletSimulator()
+    private val riskEngine = PredictiveRiskEngine()
 
     private var sensorManager: SensorManager? = null
     private var accelerometer: Sensor? = null
@@ -76,6 +87,51 @@ class PatientActivity : AppCompatActivity(), SensorEventListener {
     private var isStressed: Boolean = false
     private var currentBattery: Int = 96
     private var currentLockStatus: String = "SECURED"
+    private var currentRiskScore: Int = 18
+    private var currentRiskLevel: String = "LOW"
+    private var currentRiskTrend: String = "Stable"
+
+    private val ppgLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val bpm = result.data?.getIntExtra(CameraPpgActivity.EXTRA_MEASURED_BPM, 0) ?: 0
+            if (bpm > 0) {
+                val stressed = bpm >= 105
+                val gsrEst = if (stressed) 790f else 305f
+                currentHeartRate = bpm
+                currentGsr = gsrEst
+                currentStatus = if (stressed) "High Stress (Stressed)" else "Normal"
+                isStressed = stressed
+                val risk = riskEngine.evaluate(bpm, gsrEst, 0f, currentLockStatus.contains("TAMPER"))
+                applyRisk(risk)
+                updatePatientUI(currentHeartRate, currentGsr, currentStatus, isStressed)
+                persistAndSync(
+                    heartRate = bpm,
+                    gsr = gsrEst,
+                    localStatus = currentStatus,
+                    cloudStatus = if (stressed) "High Stress" else "Normal",
+                    note = "Real Optical Camera PPG Measurement",
+                    battery = currentBattery,
+                    lockStatus = currentLockStatus,
+                    source = "Real Camera PPG"
+                )
+                Toast.makeText(this, "Camera PPG Synced: " + bpm + " BPM", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private val notificationPermLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        startBackgroundMonitorService()
+    }
+
+    private val locationPermLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        triggerSosLocationSync()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -88,6 +144,7 @@ class PatientActivity : AppCompatActivity(), SensorEventListener {
         initViews()
         setStatusCardColor("#43A047")
         livePulseView.updateVitals(currentHeartRate, isStressed, "ESP32 LIVE PPG")
+        refreshBgMonitorButton()
         setupClickListeners()
     }
 
@@ -95,15 +152,19 @@ class PatientActivity : AppCompatActivity(), SensorEventListener {
         layoutStressStatus = findViewById(R.id.layoutStressStatus)
         tvStressState = findViewById(R.id.tvStressState)
         tvHardwareMeta = findViewById(R.id.tvHardwareMeta)
+        tvRiskBadge = findViewById(R.id.tvRiskBadge)
         tvHeartRate = findViewById(R.id.tvHeartRate)
         tvGsrValue = findViewById(R.id.tvGsrValue)
         tvCloudStatus = findViewById(R.id.tvCloudStatus)
         tvMotionLevel = findViewById(R.id.tvMotionLevel)
         livePulseView = findViewById(R.id.livePulseView)
+        btnUnlockTamper = findViewById(R.id.btnUnlockTamper)
         btnStartBreathing = findViewById(R.id.btnStartBreathing)
         btnSimulateReading = findViewById(R.id.btnSimulateReading)
         btnToggleStream = findViewById(R.id.btnToggleStream)
         btnToggleMotion = findViewById(R.id.btnToggleMotion)
+        btnCameraPpg = findViewById(R.id.btnCameraPpg)
+        btnToggleBgMonitor = findViewById(R.id.btnToggleBgMonitor)
         btnScenarioCalm = findViewById(R.id.btnScenarioCalm)
         btnScenarioStress = findViewById(R.id.btnScenarioStress)
         btnScenarioTamper = findViewById(R.id.btnScenarioTamper)
@@ -115,8 +176,11 @@ class PatientActivity : AppCompatActivity(), SensorEventListener {
     private fun setupClickListeners() {
 
         btnStartBreathing.setOnClickListener {
-            val intent = Intent(this, BreathingActivity::class.java)
-            startActivity(intent)
+            startActivity(Intent(this, BreathingActivity::class.java))
+        }
+
+        btnUnlockTamper.setOnClickListener {
+            requestTamperUnlock()
         }
 
         btnSimulateReading.setOnClickListener {
@@ -127,6 +191,8 @@ class PatientActivity : AppCompatActivity(), SensorEventListener {
             isStressed = result.isStressed
             currentLockStatus = "SECURED"
 
+            val risk = riskEngine.evaluate(currentHeartRate, currentGsr, 0f, false)
+            applyRisk(risk)
             updatePatientUI(currentHeartRate, currentGsr, currentStatus, isStressed)
             persistAndSync(
                 heartRate = currentHeartRate,
@@ -156,7 +222,34 @@ class PatientActivity : AppCompatActivity(), SensorEventListener {
             }
         }
 
+        btnCameraPpg.setOnClickListener {
+            ppgLauncher.launch(Intent(this, CameraPpgActivity::class.java))
+        }
+
+        btnToggleBgMonitor.setOnClickListener {
+            if (NeuroGuardMonitorService.isRunning) {
+                val stopIntent = Intent(this, NeuroGuardMonitorService::class.java).apply {
+                    action = NeuroGuardMonitorService.ACTION_STOP
+                }
+                startService(stopIntent)
+                btnToggleBgMonitor.text = "Start Bg Shield"
+                Toast.makeText(this, "Background Shield Stopped", Toast.LENGTH_SHORT).show()
+            } else {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    notificationPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    startBackgroundMonitorService()
+                }
+            }
+        }
+
         btnScenarioCalm.setOnClickListener {
+            if (currentLockStatus.contains("TAMPER", ignoreCase = true)) {
+                requestTamperUnlock()
+                return@setOnClickListener
+            }
             activeScenario = HardwareBraceletSimulator.BraceletScenario.CALM
             emitHardwarePacket(activeScenario)
         }
@@ -192,6 +285,16 @@ class PatientActivity : AppCompatActivity(), SensorEventListener {
         }
 
         btnSos.setOnClickListener {
+            if (!LocationSafeZoneHelper.hasLocationPermission(this)) {
+                locationPermLauncher.launch(
+                    arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                    )
+                )
+            } else {
+                triggerSosLocationSync()
+            }
             try {
                 val callIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:01000000000"))
                 startActivity(callIntent)
@@ -199,6 +302,52 @@ class PatientActivity : AppCompatActivity(), SensorEventListener {
                 e.printStackTrace()
             }
         }
+    }
+
+    private fun startBackgroundMonitorService() {
+        val intent = Intent(this, NeuroGuardMonitorService::class.java)
+        ContextCompat.startForegroundService(this, intent)
+        btnToggleBgMonitor.text = "Stop Bg Shield"
+        Toast.makeText(this, "Background Shield Active (Works when minimized)", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun refreshBgMonitorButton() {
+        btnToggleBgMonitor.text = if (NeuroGuardMonitorService.isRunning) "Stop Bg Shield" else "Start Bg Shield"
+    }
+
+    private fun requestTamperUnlock() {
+        TamperSecurityHelper.authenticateCaregiver(this) {
+            currentLockStatus = "SECURED"
+            activeScenario = HardwareBraceletSimulator.BraceletScenario.CALM
+            emitHardwarePacket(HardwareBraceletSimulator.BraceletScenario.CALM)
+            Toast.makeText(this, "Tamper Lock Cleared by Caregiver", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun triggerSosLocationSync() {
+        currentHeartRate = currentHeartRate.coerceAtLeast(132)
+        currentGsr = currentGsr.coerceAtLeast(880f)
+        currentStatus = "High Stress (Stressed)"
+        isStressed = true
+        val risk = riskEngine.evaluate(currentHeartRate, currentGsr, 8f, true)
+        applyRisk(risk)
+        updatePatientUI(currentHeartRate, currentGsr, currentStatus, true)
+        persistAndSync(
+            heartRate = currentHeartRate,
+            gsr = currentGsr,
+            localStatus = currentStatus,
+            cloudStatus = "High Stress",
+            note = "SOS Emergency Triggered with GPS Location",
+            battery = currentBattery,
+            lockStatus = currentLockStatus,
+            source = "SOS Live GPS"
+        )
+    }
+
+    private fun applyRisk(risk: PredictiveRiskEngine.RiskAssessment) {
+        currentRiskScore = risk.score
+        currentRiskLevel = risk.level
+        currentRiskTrend = risk.trend
     }
 
     private fun startWaveAnimation() {
@@ -278,10 +427,15 @@ class PatientActivity : AppCompatActivity(), SensorEventListener {
         if (now - lastMotionPushMs >= 1600L) {
             lastMotionPushMs = now
             val packet = braceletSimulator.generateFromMotionSensor(excess)
-            applyTelemetryPacket(packet, "Real IMU Sensor")
-            if (packet.lockStatus.contains("TAMPER", ignoreCase = true)) {
+            val effectivePacket = if (currentLockStatus.contains("TAMPER", ignoreCase = true) && !packet.lockStatus.contains("TAMPER", ignoreCase = true)) {
+                packet.copy(lockStatus = "TAMPER DETECTED")
+            } else {
+                packet
+            }
+            applyTelemetryPacket(effectivePacket, "Real IMU Sensor", excess)
+            if (effectivePacket.lockStatus.contains("TAMPER", ignoreCase = true)) {
                 HapticAlertHelper.triggerEmergencyAlert(this)
-            } else if (packet.isStressed) {
+            } else if (effectivePacket.isStressed) {
                 HapticAlertHelper.triggerStressPulse(this)
             }
         }
@@ -292,16 +446,28 @@ class PatientActivity : AppCompatActivity(), SensorEventListener {
 
     private fun emitHardwarePacket(scenario: HardwareBraceletSimulator.BraceletScenario) {
         val packet = braceletSimulator.generatePacket(scenario)
-        applyTelemetryPacket(packet, "Android ESP32 Sim")
+        applyTelemetryPacket(packet, "Android ESP32 Sim", 0f)
     }
 
-    private fun applyTelemetryPacket(packet: HardwareBraceletSimulator.TelemetryPacket, source: String) {
+    private fun applyTelemetryPacket(
+        packet: HardwareBraceletSimulator.TelemetryPacket,
+        source: String,
+        motionExcess: Float
+    ) {
         currentHeartRate = packet.heartRate
         currentGsr = packet.gsr
         currentStatus = packet.status
         isStressed = packet.isStressed
         currentBattery = packet.batteryPercent
         currentLockStatus = packet.lockStatus
+
+        val risk = riskEngine.evaluate(
+            bpm = packet.heartRate,
+            gsr = packet.gsr,
+            motionExcess = motionExcess,
+            isTamper = packet.lockStatus.contains("TAMPER", ignoreCase = true)
+        )
+        applyRisk(risk)
 
         updatePatientUI(currentHeartRate, currentGsr, currentStatus, isStressed)
         persistAndSync(
@@ -326,6 +492,7 @@ class PatientActivity : AppCompatActivity(), SensorEventListener {
         lockStatus: String,
         source: String
     ) {
+        val locSnap = LocationSafeZoneHelper.captureSnapshot(this)
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 sqliteHelper.insertReading(heartRate, gsr, localStatus)
@@ -352,11 +519,17 @@ class PatientActivity : AppCompatActivity(), SensorEventListener {
                 note = note,
                 batteryPercent = battery,
                 lockStatus = lockStatus,
-                source = source
+                source = source,
+                riskScore = currentRiskScore,
+                riskLevel = currentRiskLevel,
+                riskTrend = currentRiskTrend,
+                lat = locSnap.lat,
+                lng = locSnap.lng,
+                safeZone = locSnap.safeZoneStatus
             )
             withContext(Dispatchers.Main) {
                 tvCloudStatus.text = if (synced) {
-                    "Synced to Cloud: " + heartRate + " BPM | Lock: " + lockStatus
+                    "Cloud Sync: " + heartRate + " BPM | Risk: " + currentRiskScore + "% | " + locSnap.safeZoneStatus
                 } else {
                     "Saved Locally (Offline Mode)"
                 }
@@ -370,17 +543,32 @@ class PatientActivity : AppCompatActivity(), SensorEventListener {
             delay(2000)
             while (isActive) {
                 val cmd = CloudSyncService.fetchRemoteCommand()
-                if (cmd != null && cmd.action == "START_BREATHING" && cmd.timestamp > lastHandledCommandTs) {
-                    lastHandledCommandTs = cmd.timestamp
-                    CloudSyncService.clearRemoteCommand()
-                    withContext(Dispatchers.Main) {
-                        HapticAlertHelper.triggerEmergencyAlert(this@PatientActivity)
-                        Toast.makeText(
-                            this@PatientActivity,
-                            "Remote Calm Triggered by " + cmd.source,
-                            Toast.LENGTH_LONG
-                        ).show()
-                        startActivity(Intent(this@PatientActivity, BreathingActivity::class.java))
+                if (cmd != null && cmd.timestamp > lastHandledCommandTs) {
+                    if (cmd.action == "START_BREATHING") {
+                        lastHandledCommandTs = cmd.timestamp
+                        CloudSyncService.clearRemoteCommand()
+                        withContext(Dispatchers.Main) {
+                            HapticAlertHelper.triggerEmergencyAlert(this@PatientActivity)
+                            Toast.makeText(
+                                this@PatientActivity,
+                                "Remote Calm Triggered by " + cmd.source,
+                                Toast.LENGTH_LONG
+                            ).show()
+                            startActivity(Intent(this@PatientActivity, BreathingActivity::class.java))
+                        }
+                    } else if (cmd.action == "UNLOCK_TAMPER") {
+                        lastHandledCommandTs = cmd.timestamp
+                        CloudSyncService.clearRemoteCommand()
+                        withContext(Dispatchers.Main) {
+                            currentLockStatus = "SECURED"
+                            activeScenario = HardwareBraceletSimulator.BraceletScenario.CALM
+                            emitHardwarePacket(HardwareBraceletSimulator.BraceletScenario.CALM)
+                            Toast.makeText(
+                                this@PatientActivity,
+                                "Tamper Unlocked Remotely by " + cmd.source,
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
                     }
                 }
                 delay(2500)
@@ -393,7 +581,14 @@ class PatientActivity : AppCompatActivity(), SensorEventListener {
         tvGsrValue.text = gsr.toInt().toString()
         tvStressState.text = statusText
         tvHardwareMeta.text = "ESP32-SISR-01 | Bat: " + currentBattery + "% | Lock: " + currentLockStatus
+        tvRiskBadge.text = "Predictive Risk: " + currentRiskScore + "% (" + currentRiskLevel + " - " + currentRiskTrend + ")"
         livePulseView.updateVitals(heartRate, isStressed, if (isMotionSensorActive) "REAL IMU PPG" else "ESP32 LIVE PPG")
+
+        btnUnlockTamper.visibility = if (currentLockStatus.contains("TAMPER", ignoreCase = true)) {
+            View.VISIBLE
+        } else {
+            View.GONE
+        }
 
         if (isStressed) {
             setStatusCardColor("#E53935")
@@ -411,6 +606,7 @@ class PatientActivity : AppCompatActivity(), SensorEventListener {
 
     override fun onResume() {
         super.onResume()
+        refreshBgMonitorButton()
         startRemoteCommandListener()
     }
 
@@ -430,6 +626,9 @@ class PatientActivity : AppCompatActivity(), SensorEventListener {
         outState.putBoolean("isStressed", isStressed)
         outState.putInt("battery", currentBattery)
         outState.putString("lockStatus", currentLockStatus)
+        outState.putInt("riskScore", currentRiskScore)
+        outState.putString("riskLevel", currentRiskLevel)
+        outState.putString("riskTrend", currentRiskTrend)
     }
 
     override fun onRestoreInstanceState(savedInstanceState: Bundle) {
@@ -440,6 +639,9 @@ class PatientActivity : AppCompatActivity(), SensorEventListener {
         isStressed = savedInstanceState.getBoolean("isStressed", false)
         currentBattery = savedInstanceState.getInt("battery", 96)
         currentLockStatus = savedInstanceState.getString("lockStatus", "SECURED")
+        currentRiskScore = savedInstanceState.getInt("riskScore", 18)
+        currentRiskLevel = savedInstanceState.getString("riskLevel", "LOW")
+        currentRiskTrend = savedInstanceState.getString("riskTrend", "Stable")
 
         updatePatientUI(currentHeartRate, currentGsr, currentStatus, isStressed)
     }
