@@ -1,35 +1,17 @@
 # NeuroGuard - Smart Stress & Recovery Companion
 
-**NeuroGuard** is a dual-platform mobile healthcare ecosystem (Native **Android Kotlin** + Cross-Platform **Flutter**) built for real-time stress monitoring, autonomous AI intervention, caregiver alerting, and virtual IoT bracelet telemetry.
+**NeuroGuard** is a dual-platform mobile healthcare ecosystem (Native **Android Kotlin** + Cross-Platform **Flutter**) built for real-time stress monitoring, real IMU hardware sensing, autonomous voice-controlled AI intervention, remote caregiver control, and clinical PDF reporting.
 
 ## Key Features
 
 | Module | Implementation | Highlights |
 | :--- | :--- | :--- |
-| **Native Android App** | Kotlin, XML, Room, SQLite, Coroutines | 6 interactive screens (Home, Patient Monitor, Breathing Therapy, History, Caregiver Dashboard, Autonomous AI Agent) |
-| **Virtual ESP32 Bracelet Simulator** | HardwareBraceletSimulator.kt | Streams simulated ESP32-S3 + MAX30102 (BPM) + GSR telemetry every 2.5s with battery and anti-tamper lock states (Calm, Stress, Tamper) |
-| **Bidirectional Cloud Sync** | Firebase Realtime Database (CloudSyncService.kt & firebase_database) | Instant cross-platform sync between Android Patient/Caregiver screens and the Flutter companion app |
-| **Autonomous AI Agent** | Gemini Function Calling (AgentActivity.kt) | Arabic & English commands that autonomously read vitals, log notes, launch breathing therapy, or trigger SOS |
-| **Flutter Companion App** | neuroguard_flutter (Dart / Material 3) | Live vitals card, hardware badge, manual BPM validator, guided breathing, dynamic cloud ListView with filtering & toasts |
-| **Automated Test Suite** | JUnit, Mockito, Espresso, SQLite, Flutter Test | Unit tests for sensor engine, Mockito verification for ReadingRepository, Espresso UI simulation test, and Flutter widget tests |
-
-## Architecture Flow
-
-```text
-[Virtual ESP32 Bracelet Simulator]
-        |  (BPM, GSR, Battery, Anti-Tamper Lock)
-        v
-[Android Patient App] --> Local Room & SQLite DB
-        |
-        v  (Real-Time Sync via Firebase RTDB)
-+---------------------------+---------------------------+
-|  Flutter Companion App    |  Android Caregiver App    |
-|  (Live Vitals + History)  |  (Live Alerts + Notes)    |
-+---------------------------+---------------------------+
-        |
-        v
-[NeuroGuard Gemini AI Agent] --> Autonomous Breathing / SOS / DB Actions
-```
+| **Real Hardware IMU & Live ECG** | SensorManager (Accelerometer) + LivePulseView.kt | Real phone motion agitation & shake tamper detection paired with a live animated Canvas ECG/PPG waveform |
+| **Virtual ESP32 Bracelet Simulator** | HardwareBraceletSimulator.kt | Physiological drift streaming (BPM, GSR, Battery, Anti-Tamper Lock) with Calm, Stress, and Tamper presets |
+| **Bidirectional Sync & Remote Control** | CloudSyncService.kt + Firebase RTDB | Live two-way sync plus a Remote Emergency Calm button in Flutter that triggers vibration and opens breathing therapy on Android |
+| **Voice-Enabled AI Agent** | AgentActivity.kt (Gemini Function Calling + ar-EG Voice) | Hands-free Egyptian Arabic voice & text commands that autonomously read vitals, log notes, launch breathing therapy, or call SOS |
+| **Haptics, Audio & Clinical PDF** | HapticAlertHelper.kt + ClinicalPdfExporter.kt | Tactile inhale/exhale breathing cues, tamper audio alarms, and one-tap clinical PDF report export to Downloads |
+| **Automated Test Suite** | JUnit, Mockito, Espresso, SQLite, Flutter Test | Full unit, repository mock, UI simulation, database, and Flutter widget test coverage |
 
 ## Running Tests
 

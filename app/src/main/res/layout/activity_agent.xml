@@ -17,7 +17,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="LLM Function Calling &amp; Autonomous App Control"
+        android:text="Voice &amp; LLM Function Calling Autonomous Control"
         android:textSize="13sp"
         android:textColor="#64748B"
         android:layout_marginBottom="16dp" />
@@ -51,18 +51,37 @@
         android:id="@+id/etUserPrompt"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="اكتب حالتك هنا (مثلاً: حاسس بضيق تنفس وتوتر)..."
+        android:hint="اكتب أو قول حالتك هنا (مثلاً: حاسس بضيق تنفس وتوتر)..."
         android:minHeight="52dp"
         android:padding="12dp"
         android:background="@android:drawable/edit_text"
         android:layout_marginBottom="12dp" />
 
-    <Button
-        android:id="@+id/btnSendToAgent"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="50dp"
-        android:text="إرسال للـ AI Agent"
-        android:textStyle="bold" />
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnVoiceCommand"
+            android:layout_width="0dp"
+            android:layout_height="50dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="6dp"
+            android:text="أمر صوتي"
+            android:backgroundTint="#0F766E"
+            android:textColor="@android:color/white"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnSendToAgent"
+            android:layout_width="0dp"
+            android:layout_height="50dp"
+            android:layout_weight="1"
+            android:layout_marginStart="6dp"
+            android:text="إرسال للـ AI Agent"
+            android:textStyle="bold" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/tvAgentLog"
@@ -74,6 +93,6 @@
         android:background="#E2E8F0"
         android:textColor="#0F172A"
         android:textSize="14sp"
-        android:text="جاهز لاستقبال الأوامر وتنفيذ الدوال تلقائياً..." />
+        android:text="جاهز لاستقبال الأوامر النصية والصوتية وتنفيذ الدوال تلقائياً..." />
 
 </LinearLayout>

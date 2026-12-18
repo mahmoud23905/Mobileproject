@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:math';
 
 import 'package:firebase_database/firebase_database.dart';
@@ -84,7 +84,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
           _statusLabel = lock.toUpperCase().contains('TAMPER')
               ? 'TAMPER ALERT'
               : (stressed ? 'High Stress' : 'Normal');
-          _lastUpdated = '$ts ($src)';
+          _lastUpdated = ts + ' (' + src + ')';
         });
       }
     }, onError: (_) {});
@@ -132,14 +132,14 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
       'bpm': bpm,
       'gsr': gsr.toInt(),
       'status': statusStr,
-      'timestamp': '$timeStr ($tag)',
+      'timestamp': timeStr + ' (' + tag + ')',
       'source': 'Flutter App',
       'battery': _battery,
       'lockStatus': 'SECURED',
     }).then((_) {
-      Fluttertoast.showToast(msg: 'Synced to Cloud: $bpm BPM ($statusStr)');
+      Fluttertoast.showToast(msg: 'Synced to Cloud: ' + bpm.toString() + ' BPM (' + statusStr + ')');
     }).catchError((e) {
-      Fluttertoast.showToast(msg: 'Firebase Save Failed: $e');
+      Fluttertoast.showToast(msg: 'Firebase Save Failed: ' + e.toString());
     });
     FirebaseDatabase.instance.ref('device_status').set({
       'deviceId': _deviceId,
@@ -153,6 +153,22 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
     }).catchError((_) {});
   }
 
+  void _sendRemoteCalmCommand() {
+    if (!widget.enableFirebase) {
+      Fluttertoast.showToast(msg: 'Firebase disabled in test mode');
+      return;
+    }
+    FirebaseDatabase.instance.ref('remote_command').set({
+      'action': 'START_BREATHING',
+      'timestamp': DateTime.now().millisecondsSinceEpoch,
+      'source': 'Flutter Remote Dashboard',
+    }).then((_) {
+      Fluttertoast.showToast(msg: 'Remote Calm Sent -> Launching Breathing on Android');
+    }).catchError((e) {
+      Fluttertoast.showToast(msg: 'Remote Command Failed: ' + e.toString());
+    });
+  }
+
   void _applyManualBpm() {
     if (!(_bpmFormKey.currentState?.validate() ?? false)) return;
     final int enteredBpm = int.parse(_bpmController.text.trim());
@@ -161,7 +177,11 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
     final double gsrVal = stressed ? 795.0 : 295.0;
     final now = TimeOfDay.now();
     final timeStr =
-        '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
+        (now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod).toString() +
+        ':' +
+        now.minute.toString().padLeft(2, '0') +
+        ' ' +
+        (now.period == DayPeriod.am ? 'AM' : 'PM');
 
     setState(() {
       _bpm = enteredBpm;
@@ -169,7 +189,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
       _isStressed = stressed;
       _lockStatus = 'SECURED';
       _statusLabel = stressed ? 'High Stress' : 'Normal';
-      _lastUpdated = '$timeStr (Manual)';
+      _lastUpdated = timeStr + ' (Manual)';
     });
     _pushCloudUpdate(enteredBpm, gsrVal, stressed, timeStr, 'Manual');
     _bpmController.clear();
@@ -184,7 +204,11 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
         : (240 + random.nextInt(140)).toDouble();
     final now = TimeOfDay.now();
     final timeStr =
-        '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
+        (now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod).toString() +
+        ':' +
+        now.minute.toString().padLeft(2, '0') +
+        ' ' +
+        (now.period == DayPeriod.am ? 'AM' : 'PM');
 
     setState(() {
       _bpm = bpm;
@@ -192,7 +216,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
       _isStressed = stressed;
       _lockStatus = 'SECURED';
       _statusLabel = stressed ? 'High Stress' : 'Normal';
-      _lastUpdated = '$timeStr (Simulated)';
+      _lastUpdated = timeStr + ' (Simulated)';
     });
     _pushCloudUpdate(bpm, gsr, stressed, timeStr, 'Flutter Sim');
   }
@@ -324,7 +348,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            '$_deviceId  |  Bat: $_battery%  |  Lock: $_lockStatus',
+                            _deviceId + '  |  Bat: ' + _battery.toString() + '%  |  Lock: ' + _lockStatus,
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 12,
@@ -343,7 +367,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                         child: _VitalMetricTile(
                           icon: Icons.favorite,
                           label: 'Heart Rate',
-                          value: '$_bpm',
+                          value: _bpm.toString(),
                           unit: 'BPM',
                         ),
                       ),
@@ -367,13 +391,28 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Updated: $_lastUpdated',
+                    'Updated: ' + _lastUpdated,
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.85),
                       fontSize: 12,
                     ),
                   ),
                 ],
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            ElevatedButton.icon(
+              onPressed: _sendRemoteCalmCommand,
+              icon: const Icon(Icons.send_to_mobile),
+              label: const Text('Send Remote Emergency Calm to Android'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF0F766E),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 15),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
               ),
             ),
             const SizedBox(height: 20),

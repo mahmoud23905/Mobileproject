@@ -1,6 +1,7 @@
 package com.example.neuroguard
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.os.Bundle
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -25,6 +26,7 @@ class CaregiverActivity : AppCompatActivity() {
     private lateinit var tvAlertStatus: TextView
     private lateinit var tvLiveSource: TextView
     private lateinit var tvLiveTelemetry: TextView
+    private lateinit var btnExportPdf: Button
     private lateinit var btnBack: Button
 
     private val db: AppDatabase? by lazy {
@@ -47,6 +49,7 @@ class CaregiverActivity : AppCompatActivity() {
         tvAlertStatus = findViewById(R.id.tvAlertStatus)
         tvLiveSource = findViewById(R.id.tvLiveSource)
         tvLiveTelemetry = findViewById(R.id.tvLiveTelemetry)
+        btnExportPdf = findViewById(R.id.btnExportPdf)
         btnBack = findViewById(R.id.btnBack)
 
         loadHistoryData()
@@ -58,8 +61,41 @@ class CaregiverActivity : AppCompatActivity() {
             }
         }
 
+        btnExportPdf.setOnClickListener {
+            exportClinicalReport()
+        }
+
         btnBack.setOnClickListener {
             finish()
+        }
+    }
+
+    private fun exportClinicalReport() {
+        btnExportPdf.isEnabled = false
+        lifecycleScope.launch(Dispatchers.IO) {
+            val result = ClinicalPdfExporter.exportReport(this@CaregiverActivity, readingsList)
+            withContext(Dispatchers.Main) {
+                btnExportPdf.isEnabled = true
+                if (result.success) {
+                    Toast.makeText(
+                        this@CaregiverActivity,
+                        "PDF Saved: " + result.displayLocation,
+                        Toast.LENGTH_LONG
+                    ).show()
+                    result.uri?.let { pdfUri ->
+                        try {
+                            val openIntent = Intent(Intent.ACTION_VIEW).apply {
+                                setDataAndType(pdfUri, "application/pdf")
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            startActivity(openIntent)
+                        } catch (_: Exception) {
+                        }
+                    }
+                } else {
+                    Toast.makeText(this@CaregiverActivity, "Failed to export PDF report", Toast.LENGTH_SHORT).show()
+                }
+            }
         }
     }
 
@@ -83,21 +119,21 @@ class CaregiverActivity : AppCompatActivity() {
                 val live = CloudSyncService.fetchLiveTelemetry()
                 withContext(Dispatchers.Main) {
                     if (live != null) {
-                        tvLiveSource.text = "LIVE CLOUD: ${live.source} (${live.timestamp})"
-                        tvLiveTelemetry.text = "HR: ${live.heartRate} BPM | GSR:${live.gsr.toInt()} | Bat: ${live.batteryPercent}% | Lock:${live.lockStatus}"
+                        tvLiveSource.text = "LIVE CLOUD: " + live.source + " (" + live.timestamp + ")"
+                        tvLiveTelemetry.text = "HR: " + live.heartRate + " BPM | GSR: " + live.gsr.toInt() + " | Bat: " + live.batteryPercent + "% | Lock: " + live.lockStatus
                         val isAlert = live.status.contains("High", ignoreCase = true) ||
                             live.status.contains("Stress", ignoreCase = true) ||
                             live.lockStatus.contains("TAMPER", ignoreCase = true)
                         if (isAlert) {
                             val label = if (live.lockStatus.contains("TAMPER", ignoreCase = true)) {
-                                "TAMPER ALERT! ${live.heartRate} BPM"
+                                "TAMPER ALERT! " + live.heartRate + " BPM"
                             } else {
-                                "LIVE ALERT: ${live.status} (${live.heartRate} BPM)"
+                                "LIVE ALERT: " + live.status + " (" + live.heartRate + " BPM)"
                             }
                             tvAlertStatus.text = label
                             tvAlertStatus.setBackgroundColor(getColor(android.R.color.holo_red_dark))
                         } else {
-                            tvAlertStatus.text = "LIVE STATUS: ${live.status} (${live.heartRate} BPM)"
+                            tvAlertStatus.text = "LIVE STATUS: " + live.status + " (" + live.heartRate + " BPM)"
                             tvAlertStatus.setBackgroundColor(getColor(android.R.color.holo_green_dark))
                         }
                     }
@@ -119,7 +155,7 @@ class CaregiverActivity : AppCompatActivity() {
             }
 
             val displayStrings = readingsList.map {
-                "HR: ${it.heartrate} BPM | Status: ${it.stresslevel}\nNote:${it.note}"
+                "HR: " + it.heartrate + " BPM | Status: " + it.stresslevel + "\nNote: " + it.note
             }
 
             withContext(Dispatchers.Main) {
@@ -139,7 +175,7 @@ class CaregiverActivity : AppCompatActivity() {
     private fun updateAlertBanner() {
         val latest = readingsList.firstOrNull()
         if (latest != null) {
-            tvAlertStatus.text = "Latest Status: ${latest.stresslevel}"
+            tvAlertStatus.text = "Latest Status: " + latest.stresslevel
             if (latest.stresslevel.contains("Critical", ignoreCase = true) ||
                 latest.stresslevel.contains("High", ignoreCase = true) ||
                 latest.stresslevel.contains("Stressed", ignoreCase = true)

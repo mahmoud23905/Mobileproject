@@ -24,7 +24,7 @@
         android:backgroundTint="#1E293B"
         android:orientation="vertical"
         android:padding="12dp"
-        android:layout_marginBottom="12dp">
+        android:layout_marginBottom="10dp">
 
         <TextView
             android:id="@+id/tvLiveSource"
@@ -45,12 +45,21 @@
             android:textSize="13sp" />
     </LinearLayout>
 
+    <Button
+        android:id="@+id/btnExportPdf"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Export Clinical PDF Report"
+        android:backgroundTint="#0F766E"
+        android:textColor="@android:color/white"
+        android:layout_marginBottom="10dp" />
+
     <ListView
         android:id="@+id/listViewHistory"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:layout_marginBottom="16dp"/>
+        android:layout_marginBottom="12dp"/>
 
     <Button
         android:id="@+id/btnBack"

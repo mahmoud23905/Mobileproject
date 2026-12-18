@@ -18,8 +18,8 @@
             android:layout_height="wrap_content"
             android:background="@drawable/bg_card_rounded"
             android:orientation="vertical"
-            android:padding="20dp"
-            android:layout_marginBottom="16dp">
+            android:padding="18dp"
+            android:layout_marginBottom="12dp">
 
             <TextView
                 android:layout_width="wrap_content"
@@ -42,7 +42,7 @@
                 android:id="@+id/tvHardwareMeta"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="6dp"
                 android:text="ESP32-SISR-01 | Bat: 96% | Lock: SECURED"
                 android:textColor="#E8F5E9"
                 android:textSize="12sp" />
@@ -52,7 +52,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:layout_marginBottom="16dp">
+            android:layout_marginBottom="12dp">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -63,7 +63,7 @@
                 android:backgroundTint="#FFFFFF"
                 android:elevation="2dp"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="14dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -76,10 +76,10 @@
                     android:id="@+id/tvHeartRate"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="6dp"
                     android:text="72"
                     android:textColor="#212121"
-                    android:textSize="28sp"
+                    android:textSize="26sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -92,7 +92,7 @@
                 android:backgroundTint="#FFFFFF"
                 android:elevation="2dp"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="14dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -105,13 +105,19 @@
                     android:id="@+id/tvGsrValue"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="6dp"
                     android:text="320"
                     android:textColor="#212121"
-                    android:textSize="28sp"
+                    android:textSize="26sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
+
+        <com.example.neuroguard.LivePulseView
+            android:id="@+id/livePulseView"
+            android:layout_width="match_parent"
+            android:layout_height="84dp"
+            android:layout_marginBottom="12dp" />
 
         <Button
             android:id="@+id/btnStartBreathing"
@@ -119,7 +125,7 @@
             android:layout_height="wrap_content"
             android:text="Start Breathing Exercise"
             android:visibility="gone"
-            android:layout_marginBottom="12dp"
+            android:layout_marginBottom="10dp"
             tools:visibility="visible" />
 
         <Button
@@ -141,7 +147,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Virtual ESP32 Bracelet Simulator (Live Sync)"
+                android:text="Hardware &amp; Real IMU Sensor Hub"
                 android:textColor="@color/white"
                 android:textStyle="bold"
                 android:textSize="14sp" />
@@ -151,19 +157,48 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:layout_marginBottom="10dp"
+                android:layout_marginBottom="8dp"
                 android:text="Firebase Cloud: Ready (Syncs with Flutter &amp; Caregiver)"
                 android:textColor="#94A3B8"
                 android:textSize="12sp" />
 
-            <Button
-                android:id="@+id/btnToggleStream"
+            <TextView
+                android:id="@+id/tvMotionLevel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:text="Phone IMU Accelerometer: Standby"
+                android:textColor="#38BDF8"
+                android:textSize="12sp" />
+
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Start ESP32 Live Stream"
-                android:backgroundTint="#0284C7"
-                android:textColor="@color/white"
-                android:layout_marginBottom="8dp" />
+                android:orientation="horizontal"
+                android:layout_marginBottom="8dp">
+
+                <Button
+                    android:id="@+id/btnToggleStream"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    android:text="ESP32 Stream"
+                    android:textSize="12sp"
+                    android:backgroundTint="#0284C7"
+                    android:textColor="@color/white" />
+
+                <Button
+                    android:id="@+id/btnToggleMotion"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="4dp"
+                    android:text="Real IMU Sensor"
+                    android:textSize="12sp"
+                    android:backgroundTint="#7C3AED"
+                    android:textColor="@color/white" />
+            </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -210,14 +245,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="View History"
-            android:layout_marginBottom="12dp" />
+            android:layout_marginBottom="10dp" />
 
         <Button
             android:id="@+id/btnNearbyHospital"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Find Nearby Hospital"
-            android:layout_marginBottom="12dp" />
+            android:layout_marginBottom="10dp" />
 
         <Button
             android:id="@+id/btnSos"

@@ -23,6 +23,12 @@ object CloudSyncService {
         val timestamp: String
     )
 
+    data class RemoteCommand(
+        val action: String,
+        val timestamp: Long,
+        val source: String
+    )
+
     fun pushReading(
         heartRate: Int,
         gsr: Float,
@@ -38,7 +44,7 @@ object CloudSyncService {
             put("bpm", heartRate)
             put("gsr", gsr.toInt())
             put("status", cloudStatus)
-            put("timestamp", "$timeStr ($source)")
+            put("timestamp", timeStr + " (" + source + ")")
             put("note", note)
             put("deviceId", deviceId)
             put("battery", batteryPercent)
@@ -55,13 +61,13 @@ object CloudSyncService {
             put("source", source)
             put("timestamp", timeStr)
         }
-        val pushed = sendJson("$BASE_URL/readings.json", "POST", readingPayload.toString())
-        val updated = sendJson("$BASE_URL/device_status.json", "PUT", statusPayload.toString())
+        val pushed = sendJson(BASE_URL + "/readings.json", "POST", readingPayload.toString())
+        val updated = sendJson(BASE_URL + "/device_status.json", "PUT", statusPayload.toString())
         return pushed || updated
     }
 
     fun fetchLiveTelemetry(): LiveDeviceTelemetry? {
-        val raw = getJson("$BASE_URL/device_status.json")
+        val raw = getJson(BASE_URL + "/device_status.json")
         if (!raw.isNullOrBlank() && raw != "null") {
             return try {
                 val obj = JSONObject(raw)
@@ -80,6 +86,40 @@ object CloudSyncService {
             }
         }
         return null
+    }
+
+    fun fetchRemoteCommand(): RemoteCommand? {
+        val raw = getJson(BASE_URL + "/remote_command.json")
+        if (!raw.isNullOrBlank() && raw != "null") {
+            return try {
+                val obj = JSONObject(raw)
+                val action = obj.optString("action", "")
+                if (action.isBlank()) null else RemoteCommand(
+                    action = action,
+                    timestamp = obj.optLong("timestamp", 0L),
+                    source = obj.optString("source", "Remote")
+                )
+            } catch (_: Exception) {
+                null
+            }
+        }
+        return null
+    }
+
+    fun clearRemoteCommand(): Boolean {
+        var conn: HttpURLConnection? = null
+        return try {
+            conn = (URL(BASE_URL + "/remote_command.json").openConnection() as HttpURLConnection).apply {
+                requestMethod = "DELETE"
+                connectTimeout = 4000
+                readTimeout = 4000
+            }
+            conn.responseCode in 200..299
+        } catch (_: Exception) {
+            false
+        } finally {
+            conn?.disconnect()
+        }
     }
 
     private fun sendJson(endpoint: String, method: String, body: String): Boolean {

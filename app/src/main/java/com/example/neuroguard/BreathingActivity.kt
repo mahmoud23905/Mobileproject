@@ -39,6 +39,7 @@ class BreathingActivity : AppCompatActivity() {
         val scaleX = PropertyValuesHolder.ofFloat("scaleX", 1.0f, 1.5f)
         val scaleY = PropertyValuesHolder.ofFloat("scaleY", 1.0f, 1.5f)
 
+        HapticAlertHelper.triggerBreathingCue(this, true)
         breathingAnimator = ObjectAnimator.ofPropertyValuesHolder(
             breathingCircle, scaleX, scaleY
         ).apply {
@@ -51,6 +52,7 @@ class BreathingActivity : AppCompatActivity() {
                 override fun onAnimationRepeat(animation: Animator) {
                     isInhaling = !isInhaling
                     tvBreathingInstruction.text = if (isInhaling) "Inhale..." else "Exhale..."
+                    HapticAlertHelper.triggerBreathingCue(this@BreathingActivity, isInhaling)
                 }
             })
             start()
