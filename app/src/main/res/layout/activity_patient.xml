@@ -18,8 +18,8 @@
             android:layout_height="wrap_content"
             android:background="@drawable/bg_card_rounded"
             android:orientation="vertical"
-            android:padding="20dp"
-            android:layout_marginBottom="16dp">
+            android:padding="18dp"
+            android:layout_marginBottom="12dp">
 
             <TextView
                 android:layout_width="wrap_content"
@@ -37,13 +37,32 @@
                 android:textColor="@color/white"
                 android:textSize="24sp"
                 android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvHardwareMeta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="ESP32-SISR-01 | Bat: 96% | Lock: SECURED"
+                android:textColor="#E8F5E9"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tvRiskBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Predictive Risk: 18% (LOW - Stable)"
+                android:textColor="#FFFFFF"
+                android:textStyle="bold"
+                android:textSize="12sp" />
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:layout_marginBottom="16dp">
+            android:layout_marginBottom="12dp">
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -54,7 +73,7 @@
                 android:backgroundTint="#FFFFFF"
                 android:elevation="2dp"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="14dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -67,10 +86,10 @@
                     android:id="@+id/tvHeartRate"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="6dp"
                     android:text="72"
                     android:textColor="#212121"
-                    android:textSize="28sp"
+                    android:textSize="26sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -83,7 +102,7 @@
                 android:backgroundTint="#FFFFFF"
                 android:elevation="2dp"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="14dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -96,13 +115,30 @@
                     android:id="@+id/tvGsrValue"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="6dp"
                     android:text="320"
                     android:textColor="#212121"
-                    android:textSize="28sp"
+                    android:textSize="26sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
+
+        <com.example.neuroguard.LivePulseView
+            android:id="@+id/livePulseView"
+            android:layout_width="match_parent"
+            android:layout_height="84dp"
+            android:layout_marginBottom="10dp" />
+
+        <Button
+            android:id="@+id/btnUnlockTamper"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Caregiver Biometric / PIN Tamper Unlock"
+            android:backgroundTint="#B91C1C"
+            android:textColor="@color/white"
+            android:visibility="gone"
+            android:layout_marginBottom="10dp"
+            tools:visibility="visible" />
 
         <Button
             android:id="@+id/btnStartBreathing"
@@ -110,7 +146,7 @@
             android:layout_height="wrap_content"
             android:text="Start Breathing Exercise"
             android:visibility="gone"
-            android:layout_marginBottom="12dp"
+            android:layout_marginBottom="10dp"
             tools:visibility="visible" />
 
         <Button
@@ -120,25 +156,159 @@
             android:text="Simulate Reading"
             android:layout_marginBottom="12dp" />
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_card_rounded"
+            android:backgroundTint="#1E293B"
+            android:orientation="vertical"
+            android:padding="14dp"
+            android:layout_marginBottom="12dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Hardware, Real Sensors &amp; Shield Hub"
+                android:textColor="@color/white"
+                android:textStyle="bold"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tvCloudStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="6dp"
+                android:text="Firebase Cloud: Ready (Syncs with Flutter &amp; Caregiver)"
+                android:textColor="#94A3B8"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/tvMotionLevel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:text="Phone IMU Accelerometer: Standby"
+                android:textColor="#38BDF8"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="8dp">
+
+                <Button
+                    android:id="@+id/btnToggleStream"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    android:text="ESP32 Stream"
+                    android:textSize="11sp"
+                    android:backgroundTint="#0284C7"
+                    android:textColor="@color/white" />
+
+                <Button
+                    android:id="@+id/btnToggleMotion"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="4dp"
+                    android:text="Real IMU Sensor"
+                    android:textSize="11sp"
+                    android:backgroundTint="#7C3AED"
+                    android:textColor="@color/white" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="8dp">
+
+                <Button
+                    android:id="@+id/btnCameraPpg"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    android:text="Camera PPG Pulse"
+                    android:textSize="11sp"
+                    android:backgroundTint="#DB2777"
+                    android:textColor="@color/white" />
+
+                <Button
+                    android:id="@+id/btnToggleBgMonitor"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="4dp"
+                    android:text="Start Bg Shield"
+                    android:textSize="11sp"
+                    android:backgroundTint="#0F766E"
+                    android:textColor="@color/white" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnScenarioCalm"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    android:text="Calm"
+                    android:textSize="12sp"
+                    android:backgroundTint="#2E7D32"
+                    android:textColor="@color/white" />
+
+                <Button
+                    android:id="@+id/btnScenarioStress"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginHorizontal="4dp"
+                    android:text="Stress"
+                    android:textSize="12sp"
+                    android:backgroundTint="#D97706"
+                    android:textColor="@color/white" />
+
+                <Button
+                    android:id="@+id/btnScenarioTamper"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="4dp"
+                    android:text="Tamper"
+                    android:textSize="12sp"
+                    android:backgroundTint="#DC2626"
+                    android:textColor="@color/white" />
+            </LinearLayout>
+        </LinearLayout>
+
         <Button
             android:id="@+id/btnOpenHistory"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="View History"
-            android:layout_marginBottom="12dp" />
+            android:layout_marginBottom="10dp" />
 
         <Button
             android:id="@+id/btnNearbyHospital"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Find Nearby Hospital"
-            android:layout_marginBottom="12dp" />
+            android:layout_marginBottom="10dp" />
 
         <Button
             android:id="@+id/btnSos"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="SOS Emergency Call"
+            android:text="SOS Emergency Call + Live GPS"
             android:backgroundTint="#E53935"
             android:textColor="@color/white" />
 

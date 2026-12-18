@@ -19,12 +19,15 @@ class VitalReading {
     required this.timestamp,
   });
 
-  bool get isStressed => status == "High Stress";
+  bool get isStressed =>
+      status.toLowerCase().contains('stress') ||
+      status.toLowerCase().contains('high') ||
+      heartRate >= 105;
 
   factory VitalReading.fromMap(Map<dynamic, dynamic> map, {String? id}) {
     return VitalReading(
       id: id,
-      heartRate: (map['bpm'] ?? 75) as int,
+      heartRate: ((map['bpm'] ?? 75) as num).toInt(),
       gsr: ((map['gsr'] ?? 300) as num).toDouble(),
       status: (map['status'] ?? "Normal").toString(),
       timestamp: (map['timestamp'] ?? "Just now").toString(),
@@ -129,21 +132,24 @@ class _HistoryScreenState extends State<HistoryScreen> {
           isCloudData = true;
           final rawData =
               snapshot.data!.snapshot.value as Map<dynamic, dynamic>;
-          allItems = rawData.entries
+          final sortedEntries = rawData.entries.toList()
+            ..sort((a, b) => b.key.toString().compareTo(a.key.toString()));
+          allItems = sortedEntries
+              .where((entry) => entry.value is Map)
               .map(
                 (entry) => VitalReading.fromMap(
                   entry.value as Map<dynamic, dynamic>,
                   id: entry.key.toString(),
                 ),
               )
-              .toList()
-              .reversed
               .toList();
         }
 
         final filteredItems = _selectedFilter == 'All'
             ? allItems
-            : allItems.where((r) => r.status == _selectedFilter).toList();
+            : (_selectedFilter == 'High Stress'
+                ? allItems.where((r) => r.isStressed).toList()
+                : allItems.where((r) => !r.isStressed).toList());
 
         return Scaffold(
           backgroundColor: const Color(0xFFF6F8FB),
@@ -199,7 +205,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    "Tap item for Toast details • Long press to delete",
+                    "Tap item for Toast details - Long press to delete",
                     style: TextStyle(fontSize: 12, color: Colors.black54),
                   ),
                 ),
