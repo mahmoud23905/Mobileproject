@@ -12,16 +12,26 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class PatientActivity : AppCompatActivity() {
 
     private lateinit var layoutStressStatus: LinearLayout
     private lateinit var tvStressState: TextView
+    private lateinit var tvHardwareMeta: TextView
     private lateinit var tvHeartRate: TextView
     private lateinit var tvGsrValue: TextView
+    private lateinit var tvCloudStatus: TextView
     private lateinit var btnStartBreathing: Button
     private lateinit var btnSimulateReading: Button
+    private lateinit var btnToggleStream: Button
+    private lateinit var btnScenarioCalm: Button
+    private lateinit var btnScenarioStress: Button
+    private lateinit var btnScenarioTamper: Button
     private lateinit var btnOpenHistory: Button
     private lateinit var btnNearbyHospital: Button
     private lateinit var btnSos: Button
@@ -36,11 +46,17 @@ class PatientActivity : AppCompatActivity() {
     }
     private lateinit var sqliteHelper: VitalDatabaseHelper
     private val sensorEngine = MockSensorEngine()
+    private val braceletSimulator = HardwareBraceletSimulator()
+
+    private var streamJob: Job? = null
+    private var activeScenario = HardwareBraceletSimulator.BraceletScenario.CALM
 
     private var currentHeartRate: Int = 72
     private var currentGsr: Float = 320f
     private var currentStatus: String = "Normal"
     private var isStressed: Boolean = false
+    private var currentBattery: Int = 96
+    private var currentLockStatus: String = "SECURED"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,10 +71,16 @@ class PatientActivity : AppCompatActivity() {
     private fun initViews() {
         layoutStressStatus = findViewById(R.id.layoutStressStatus)
         tvStressState = findViewById(R.id.tvStressState)
+        tvHardwareMeta = findViewById(R.id.tvHardwareMeta)
         tvHeartRate = findViewById(R.id.tvHeartRate)
         tvGsrValue = findViewById(R.id.tvGsrValue)
+        tvCloudStatus = findViewById(R.id.tvCloudStatus)
         btnStartBreathing = findViewById(R.id.btnStartBreathing)
         btnSimulateReading = findViewById(R.id.btnSimulateReading)
+        btnToggleStream = findViewById(R.id.btnToggleStream)
+        btnScenarioCalm = findViewById(R.id.btnScenarioCalm)
+        btnScenarioStress = findViewById(R.id.btnScenarioStress)
+        btnScenarioTamper = findViewById(R.id.btnScenarioTamper)
         btnOpenHistory = findViewById(R.id.btnOpenHistory)
         btnNearbyHospital = findViewById(R.id.btnNearbyHospital)
         btnSos = findViewById(R.id.btnSos)
@@ -77,28 +99,41 @@ class PatientActivity : AppCompatActivity() {
             currentGsr = result.gsr
             currentStatus = result.status
             isStressed = result.isStressed
+            currentLockStatus = "SECURED"
 
             updatePatientUI(currentHeartRate, currentGsr, currentStatus, isStressed)
+            persistAndSync(
+                heartRate = currentHeartRate,
+                gsr = currentGsr,
+                localStatus = currentStatus,
+                cloudStatus = if (isStressed) "High Stress" else "Normal",
+                note = if (isStressed) "High stress detected" else "Normal reading",
+                battery = currentBattery,
+                lockStatus = currentLockStatus
+            )
+        }
 
-            lifecycleScope.launch(Dispatchers.IO) {
-                try {
-                    sqliteHelper.insertReading(currentHeartRate, currentGsr, currentStatus)
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                }
-
-                try {
-                    val reading = Reading(
-                        heartrate = currentHeartRate,
-                        gsr = currentGsr,
-                        stresslevel = currentStatus,
-                        note = if (isStressed) "High stress detected" else "Normal reading"
-                    )
-                    db?.readingDao()?.insert(reading)
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                }
+        btnToggleStream.setOnClickListener {
+            if (streamJob?.isActive == true) {
+                stopHardwareStream()
+            } else {
+                startHardwareStream()
             }
+        }
+
+        btnScenarioCalm.setOnClickListener {
+            activeScenario = HardwareBraceletSimulator.BraceletScenario.CALM
+            emitHardwarePacket(activeScenario)
+        }
+
+        btnScenarioStress.setOnClickListener {
+            activeScenario = HardwareBraceletSimulator.BraceletScenario.STRESS_SPIKE
+            emitHardwarePacket(activeScenario)
+        }
+
+        btnScenarioTamper.setOnClickListener {
+            activeScenario = HardwareBraceletSimulator.BraceletScenario.TAMPER_ALERT
+            emitHardwarePacket(activeScenario)
         }
 
         btnOpenHistory.setOnClickListener {
@@ -129,10 +164,96 @@ class PatientActivity : AppCompatActivity() {
         }
     }
 
+    private fun startHardwareStream() {
+        btnToggleStream.text = "Stop ESP32 Live Stream"
+        tvCloudStatus.text = "ESP32 Telemetry Stream Active (2.5s interval)..."
+        streamJob = lifecycleScope.launch {
+            while (isActive) {
+                emitHardwarePacket(activeScenario)
+                delay(2500)
+            }
+        }
+    }
+
+    private fun stopHardwareStream() {
+        streamJob?.cancel()
+        streamJob = null
+        btnToggleStream.text = "Start ESP32 Live Stream"
+        tvCloudStatus.text = "ESP32 Telemetry Stream Paused"
+    }
+
+    private fun emitHardwarePacket(scenario: HardwareBraceletSimulator.BraceletScenario) {
+        val packet = braceletSimulator.generatePacket(scenario)
+        currentHeartRate = packet.heartRate
+        currentGsr = packet.gsr
+        currentStatus = packet.status
+        isStressed = packet.isStressed
+        currentBattery = packet.batteryPercent
+        currentLockStatus = packet.lockStatus
+
+        updatePatientUI(currentHeartRate, currentGsr, currentStatus, isStressed)
+        persistAndSync(
+            heartRate = packet.heartRate,
+            gsr = packet.gsr,
+            localStatus = packet.status,
+            cloudStatus = packet.cloudStatus,
+            note = packet.note,
+            battery = packet.batteryPercent,
+            lockStatus = packet.lockStatus
+        )
+    }
+
+    private fun persistAndSync(
+        heartRate: Int,
+        gsr: Float,
+        localStatus: String,
+        cloudStatus: String,
+        note: String,
+        battery: Int,
+        lockStatus: String
+    ) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                sqliteHelper.insertReading(heartRate, gsr, localStatus)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+
+            try {
+                val reading = Reading(
+                    heartrate = heartRate,
+                    gsr = gsr,
+                    stresslevel = localStatus,
+                    note = note
+                )
+                db?.readingDao()?.insert(reading)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+
+            val synced = CloudSyncService.pushReading(
+                heartRate = heartRate,
+                gsr = gsr,
+                cloudStatus = cloudStatus,
+                note = note,
+                batteryPercent = battery,
+                lockStatus = lockStatus
+            )
+            withContext(Dispatchers.Main) {
+                tvCloudStatus.text = if (synced) {
+                    "Synced to Cloud: $heartRate BPM | Lock:$lockStatus"
+                } else {
+                    "Saved Locally (Offline Mode)"
+                }
+            }
+        }
+    }
+
     private fun updatePatientUI(heartRate: Int, gsr: Float, statusText: String, isStressed: Boolean) {
         tvHeartRate.text = heartRate.toString()
         tvGsrValue.text = gsr.toInt().toString()
         tvStressState.text = statusText
+        tvHardwareMeta.text = "ESP32-SISR-01 | Bat: $currentBattery% | Lock:$currentLockStatus"
 
         if (isStressed) {
             setStatusCardColor("#E53935")
@@ -148,12 +269,19 @@ class PatientActivity : AppCompatActivity() {
         background.setColor(Color.parseColor(hexColor))
     }
 
+    override fun onPause() {
+        super.onPause()
+        stopHardwareStream()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt("heartRate", currentHeartRate)
         outState.putFloat("gsrValue", currentGsr)
         outState.putString("stressState", currentStatus)
         outState.putBoolean("isStressed", isStressed)
+        outState.putInt("battery", currentBattery)
+        outState.putString("lockStatus", currentLockStatus)
     }
 
     override fun onRestoreInstanceState(savedInstanceState: Bundle) {
@@ -162,6 +290,8 @@ class PatientActivity : AppCompatActivity() {
         currentGsr = savedInstanceState.getFloat("gsrValue", 320f)
         currentStatus = savedInstanceState.getString("stressState", "Normal")
         isStressed = savedInstanceState.getBoolean("isStressed", false)
+        currentBattery = savedInstanceState.getInt("battery", 96)
+        currentLockStatus = savedInstanceState.getString("lockStatus", "SECURED")
 
         updatePatientUI(currentHeartRate, currentGsr, currentStatus, isStressed)
     }

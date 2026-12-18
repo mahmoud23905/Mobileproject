@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:math';
 
 import 'package:firebase_database/firebase_database.dart';
@@ -19,7 +19,9 @@ class PatientHomeScreen extends StatefulWidget {
 
 class _PatientHomeScreenState extends State<PatientHomeScreen> {
   DatabaseReference? _readingsRef;
+  DatabaseReference? _deviceRef;
   StreamSubscription<DatabaseEvent>? _readingsSub;
+  StreamSubscription<DatabaseEvent>? _deviceSub;
   final GlobalKey<FormState> _bpmFormKey = GlobalKey<FormState>();
   final TextEditingController _bpmController = TextEditingController();
 
@@ -28,6 +30,9 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
   bool _isStressed = false;
   String _statusLabel = 'Normal';
   String _lastUpdated = 'Baseline';
+  String _deviceId = 'ESP32-SISR-01';
+  int _battery = 96;
+  String _lockStatus = 'SECURED';
   late bool _liveCloudEnabled;
 
   @override
@@ -36,10 +41,53 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
     _liveCloudEnabled = widget.enableFirebase;
     if (widget.enableFirebase) {
       _readingsRef = FirebaseDatabase.instance.ref('readings');
+      _deviceRef = FirebaseDatabase.instance.ref('device_status');
       _subscribeToLatestReading();
+      _subscribeToDeviceStatus();
     } else {
       _lastUpdated = 'Local / Test Mode';
     }
+  }
+
+  void _subscribeToDeviceStatus() {
+    _deviceSub?.cancel();
+    if (!widget.enableFirebase || !_liveCloudEnabled) return;
+    _deviceRef ??= FirebaseDatabase.instance.ref('device_status');
+    _deviceSub = _deviceRef!.onValue.listen((event) {
+      if (!mounted || !_liveCloudEnabled) return;
+      final raw = event.snapshot.value;
+      if (raw is Map) {
+        final lock = (raw['lockStatus'] ?? 'SECURED').toString();
+        final bpmVal = raw['bpm'];
+        final gsrVal = raw['gsr'];
+        final statusStr = (raw['status'] ?? _statusLabel).toString();
+        final batVal = raw['battery'];
+        final devId = (raw['deviceId'] ?? 'ESP32-SISR-01').toString();
+        final ts = (raw['timestamp'] ?? 'Live').toString();
+        final src = (raw['source'] ?? 'Cloud').toString();
+
+        final parsedBpm = bpmVal is num ? bpmVal.toInt() : _bpm;
+        final parsedGsr = gsrVal is num ? gsrVal.toDouble() : _gsr;
+        final stressed = statusStr.toLowerCase().contains('stress') ||
+            statusStr.toLowerCase().contains('high') ||
+            lock.toUpperCase().contains('TAMPER') ||
+            parsedBpm >= 105 ||
+            parsedGsr >= 650;
+
+        setState(() {
+          _deviceId = devId;
+          _battery = batVal is num ? batVal.toInt() : _battery;
+          _lockStatus = lock;
+          _bpm = parsedBpm;
+          _gsr = parsedGsr;
+          _isStressed = stressed;
+          _statusLabel = lock.toUpperCase().contains('TAMPER')
+              ? 'TAMPER ALERT'
+              : (stressed ? 'High Stress' : 'Normal');
+          _lastUpdated = '$ts ($src)';
+        });
+      }
+    }, onError: (_) {});
   }
 
   void _subscribeToLatestReading() {
@@ -77,42 +125,55 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
     });
   }
 
+  void _pushCloudUpdate(int bpm, double gsr, bool stressed, String timeStr, String tag) {
+    if (!widget.enableFirebase) return;
+    final statusStr = stressed ? 'High Stress' : 'Normal';
+    FirebaseDatabase.instance.ref('readings').push().set({
+      'bpm': bpm,
+      'gsr': gsr.toInt(),
+      'status': statusStr,
+      'timestamp': '$timeStr ($tag)',
+      'source': 'Flutter App',
+      'battery': _battery,
+      'lockStatus': 'SECURED',
+    }).then((_) {
+      Fluttertoast.showToast(msg: 'Synced to Cloud: $bpm BPM ($statusStr)');
+    }).catchError((e) {
+      Fluttertoast.showToast(msg: 'Firebase Save Failed: $e');
+    });
+    FirebaseDatabase.instance.ref('device_status').set({
+      'deviceId': _deviceId,
+      'bpm': bpm,
+      'gsr': gsr.toInt(),
+      'status': statusStr,
+      'battery': _battery,
+      'lockStatus': 'SECURED',
+      'source': 'Flutter App',
+      'timestamp': timeStr,
+    }).catchError((_) {});
+  }
+
   void _applyManualBpm() {
     if (!(_bpmFormKey.currentState?.validate() ?? false)) return;
     final int enteredBpm = int.parse(_bpmController.text.trim());
 
     final bool stressed = enteredBpm >= 105;
+    final double gsrVal = stressed ? 795.0 : 295.0;
     final now = TimeOfDay.now();
     final timeStr =
         '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
 
     setState(() {
-      _liveCloudEnabled = false;
       _bpm = enteredBpm;
-      _gsr = stressed ? 795.0 : 295.0;
+      _gsr = gsrVal;
       _isStressed = stressed;
+      _lockStatus = 'SECURED';
       _statusLabel = stressed ? 'High Stress' : 'Normal';
       _lastUpdated = '$timeStr (Manual)';
     });
-    _readingsSub?.cancel();
-    if (widget.enableFirebase) {
-      FirebaseDatabase.instance.ref('readings').push().set({
-        'bpm': enteredBpm,
-        'gsr': stressed ? 795 : 295,
-        'status': stressed ? 'High Stress' : 'Normal',
-        'timestamp': '$timeStr (Manual)',
-      }).catchError((e) {
-        Fluttertoast.showToast(msg: 'Firebase Save Failed: $e');
-      });
-    }
+    _pushCloudUpdate(enteredBpm, gsrVal, stressed, timeStr, 'Manual');
     _bpmController.clear();
     FocusScope.of(context).unfocus();
-
-    Fluttertoast.showToast(
-      msg: 'Updated BPM to $enteredBpm ($_statusLabel)',
-      toastLength: Toast.LENGTH_SHORT,
-      gravity: ToastGravity.BOTTOM,
-    );
   }
 
   void _setSimulatedState({required bool stressed}) {
@@ -126,26 +187,14 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
         '${now.hourOfPeriod == 0 ? 12 : now.hourOfPeriod}:${now.minute.toString().padLeft(2, '0')} ${now.period == DayPeriod.am ? 'AM' : 'PM'}';
 
     setState(() {
-      _liveCloudEnabled = false;
       _bpm = bpm;
       _gsr = gsr;
       _isStressed = stressed;
+      _lockStatus = 'SECURED';
       _statusLabel = stressed ? 'High Stress' : 'Normal';
       _lastUpdated = '$timeStr (Simulated)';
     });
-    _readingsSub?.cancel();
-    if (widget.enableFirebase) {
-      FirebaseDatabase.instance.ref('readings').push().set({
-        'bpm': bpm,
-        'gsr': gsr.toInt(),
-        'status': stressed ? 'High Stress' : 'Normal',
-        'timestamp': '$timeStr (Simulated)',
-      }).then((_) {
-        Fluttertoast.showToast(msg: 'Saved to Cloud: $bpm BPM (${stressed ? 'High Stress' : 'Normal'})');
-      }).catchError((e) {
-        Fluttertoast.showToast(msg: 'Firebase Save Failed: $e');
-      });
-    }
+    _pushCloudUpdate(bpm, gsr, stressed, timeStr, 'Flutter Sim');
   }
 
   void _enableLiveSync() {
@@ -161,11 +210,13 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
       _lastUpdated = 'Syncing...';
     });
     _subscribeToLatestReading();
+    _subscribeToDeviceStatus();
   }
 
   @override
   void dispose() {
     _readingsSub?.cancel();
+    _deviceSub?.cancel();
     _bpmController.dispose();
     super.dispose();
   }
@@ -260,7 +311,32 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.watch, color: Colors.white, size: 15),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            '$_deviceId  |  Bat: $_battery%  |  Lock: $_lockStatus',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                   Row(
                     children: [
                       Expanded(
@@ -321,38 +397,40 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                       controller: _bpmController,
                       validator: (v) {
                         final n = int.tryParse((v ?? '').trim());
-                        if (n == null || n < 30 || n > 240) return 'Enter valid BPM (30 - 240)';
+                        if (n == null || n < 30 || n > 240) {
+                          return 'Enter valid BPM (30 - 240)';
+                        }
                         return null;
                       },
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: 'Enter Heart Rate (BPM)',
-                      prefixIcon: const Icon(Icons.monitor_heart_outlined),
-                      border: OutlineInputBorder(
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: 'Enter Heart Rate (BPM)',
+                        prefixIcon: const Icon(Icons.monitor_heart_outlined),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 14,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  ElevatedButton(
+                    onPressed: _applyManualBpm,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF1976D2),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 16,
+                      ),
+                      shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 14,
-                      ),
                     ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                ElevatedButton(
-                  onPressed: _applyManualBpm,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1976D2),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 16,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: const Text('Apply'),
+                    child: const Text('Apply'),
                   ),
                 ],
               ),
