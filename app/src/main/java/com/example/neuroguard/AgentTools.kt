@@ -28,7 +28,7 @@ class AgentTools(private val context: Context) {
                 }
             }
             if (rows.isEmpty()) {
-                "لا توجد قراءات سابقة مسجلة في قاعدة البيانات حتى الآن، هذه أول جلسة متابعة."
+                "لا توجد قراءات سابقة مسجلة في قاعدة البيانات حتى الآن."
             } else {
                 "آخر ${rows.size} قراءات للمستخدم:\n" + rows.joinToString("\n")
             }
@@ -44,6 +44,15 @@ class AgentTools(private val context: Context) {
         }
         context.startActivity(intent)
         return "تم فتح شاشة تمارين التنفس الموجهة لمدة $durationSeconds ثانية."
+    }
+
+    fun openCameraPpg(): String {
+        val intent = Intent(context, CameraPpgActivity::class.java).apply {
+            putExtra(CameraPpgActivity.EXTRA_AUTO_SYNC, true)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+        return "تم فتح شاشة قياس النبض الحقيقي بالكاميرا والفلاش."
     }
 
     fun logEmergencyRecord(bpm: Int, gsr: Float, note: String): String {

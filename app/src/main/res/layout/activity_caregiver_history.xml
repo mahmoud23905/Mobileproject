@@ -10,18 +10,56 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Status: Loading..."
+        android:textColor="@android:color/white"
         android:textSize="16sp"
         android:textStyle="bold"
         android:padding="12dp"
         android:gravity="center"
-        android:layout_marginBottom="16dp"/>
+        android:layout_marginBottom="10dp"/>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_card_rounded"
+        android:backgroundTint="#1E293B"
+        android:orientation="vertical"
+        android:padding="12dp"
+        android:layout_marginBottom="10dp">
+
+        <TextView
+            android:id="@+id/tvLiveSource"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Live Cloud Feed (Syncing...)"
+            android:textColor="#38BDF8"
+            android:textStyle="bold"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/tvLiveTelemetry"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Waiting for ESP32 / Flutter telemetry..."
+            android:textColor="@android:color/white"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/btnExportPdf"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Export Clinical PDF Report"
+        android:backgroundTint="#0F766E"
+        android:textColor="@android:color/white"
+        android:layout_marginBottom="10dp" />
 
     <ListView
         android:id="@+id/listViewHistory"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:layout_marginBottom="16dp"/>
+        android:layout_marginBottom="12dp"/>
 
     <Button
         android:id="@+id/btnBack"
